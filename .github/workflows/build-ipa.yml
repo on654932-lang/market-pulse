@@ -15,60 +15,54 @@ permissions:
 
 jobs:
   build-ipa:
-    runs-on: macos-14
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Bundle web assets into iOS WebBundle
+      - name: Install Clang, LLD and tools
         run: |
-          rm -rf ios/WebBundle
-          mkdir -p ios/WebBundle/data
-          cp index.html apple-touch-icon.png icon-192.png icon-512.png manifest.webmanifest ios/WebBundle/
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld xz-utils zip unzip
+
+      - name: Download iPhoneOS 16.5 SDK
+        run: |
+          curl -fsSL https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz -o /tmp/sdk.tar.xz
+          mkdir -p /tmp/sdk
+          tar -xf /tmp/sdk.tar.xz -C /tmp/sdk
+          ls -la /tmp/sdk
+
+      - name: Compile native ARM64 iOS binary (MarketPulse)
+        run: |
+          SDK_DIR="$(find /tmp/sdk -maxdepth 2 -name 'iPhoneOS*.sdk' | head -n 1)"
+          echo "Using SDK: $SDK_DIR"
+          mkdir -p ios/Payload/MarketPulse.app/WebBundle/data
+          clang \
+            -target arm64-apple-ios15.0 \
+            -isysroot "$SDK_DIR" \
+            -fuse-ld=lld \
+            -fobjc-arc \
+            -O2 \
+            -framework Foundation \
+            -framework UIKit \
+            -framework WebKit \
+            -Wl,-platform_version,ios,15.0,16.5 \
+            -o ios/Payload/MarketPulse.app/MarketPulse \
+            ios/Sources/main.m
+          file ios/Payload/MarketPulse.app/MarketPulse
+
+      - name: Package Payload and MarketPulse.ipa
+        run: |
+          APP="ios/Payload/MarketPulse.app"
+          cp ios/Info.plist "$APP/Info.plist"
+          cp apple-touch-icon.png "$APP/AppIcon60x60@3x.png"
+          cp ios/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png "$APP/AppIcon-1024.png"
+          cp index.html apple-touch-icon.png icon-192.png icon-512.png manifest.webmanifest "$APP/WebBundle/"
           if [ -f data/us-stocks.json ]; then
-            cp data/us-stocks.json ios/WebBundle/data/us-stocks.json
-          fi
-
-      - name: Generate Xcode project with XcodeGen
-        run: |
-          if command -v xcodegen >/dev/null 2>&1; then
-            XG_BIN="$(command -v xcodegen)"
-          else
-            curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.42.0/xcodegen.zip -o /tmp/xcodegen.zip
-            unzip -q /tmp/xcodegen.zip -d /tmp/xg
-            chmod +x /tmp/xg/xcodegen/bin/xcodegen
-            XG_BIN="/tmp/xg/xcodegen/bin/xcodegen"
+            cp data/us-stocks.json "$APP/WebBundle/data/us-stocks.json"
           fi
           cd ios
-          "$XG_BIN" generate
-
-      - name: Build unsigned Release iOS app with Xcode
-        run: |
-          cd ios
-          xcodebuild \
-            -project MarketPulse.xcodeproj \
-            -scheme MarketPulse \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            ARCHS="arm64" \
-            ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            AD_HOC_CODE_SIGNING_ALLOWED=YES \
-            build
-
-      - name: Ad-hoc sign and package MarketPulse.ipa
-        run: |
-          cd ios
-          APP_PATH="build/Build/Products/Release-iphoneos/MarketPulse.app"
-          test -d "$APP_PATH"
-          rm -rf Payload MarketPulse.ipa
-          mkdir -p Payload
-          cp -R "$APP_PATH" Payload/MarketPulse.app
-          /usr/bin/codesign --force --deep --sign - Payload/MarketPulse.app
-          ditto -c -k --sequesterRsrc --keepParent Payload MarketPulse.ipa
+          zip -qry MarketPulse.ipa Payload
           unzip -l MarketPulse.ipa | head -n 25
           ls -lh MarketPulse.ipa
 
@@ -87,5 +81,5 @@ jobs:
           else
             gh release create v1.0.0 ios/MarketPulse.ipa \
               --title "MarketPulse iOS v1.0.0 (.IPA)" \
-              --notes "File cài đặt MarketPulse.ipa dành cho iPhone/iPad (hỗ trợ Sideloadly, AltStore, SideStore, TrollStore, ESign)."
+              --notes "File cài đặt MarketPulse.ipa (ARM64 iOS 15+) dành cho iPhone/iPad (hỗ trợ Sideloadly, AltStore, SideStore, ESign)."
           fi
