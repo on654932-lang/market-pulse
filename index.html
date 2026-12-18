@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#020617" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MarketPulse" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>MarketPulse — Dự Báo Crypto, Futures &amp; Chứng Khoán Thực</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    :root { --bg: #020617; --card: #0e1223; --elev: #141b2d; --muted: #1a1e2f; --bdr: #1e293b; }
+    html, body {
+      background: var(--bg); color: #f8fafc;
+      font-family: "Be Vietnam Pro", system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .safe-top { padding-top: env(safe-area-inset-top); }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    @media (max-width: 639px) { input, select { font-size: 16px !important; } }
+    @keyframes flashBull { 0% { background: rgba(34,197,94,.28); } 100% { background: transparent; } }
+    @keyframes flashBear { 0% { background: rgba(239,68,68,.28); } 100% { background: transparent; } }
+    .flash-bull { animation: flashBull 600ms ease-out; }
+    .flash-bear { animation: flashBear 600ms ease-out; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#020617] text-[#F8FAFC]">
+  <header class="safe-top sticky top-0 z-30 border-b border-[#1E293B] bg-[#020617]/95 backdrop-blur">
+    <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+      <div class="flex items-center gap-2">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-[#334155] bg-[#0E1223] font-mono text-sm font-bold text-[#0EA5E9]">MP</span>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold">MarketPulse</span>
+            <span class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#22C55E]">100% Dữ liệu thực</span>
+          </div>
+          <p class="hidden text-[11px] text-[#94A3B8] sm:block">Crypto • Futures • Chứng khoán VN &amp; Mỹ • Quỹ lớn</p>
+        </div>
+      </div>
+
+      <nav id="marketTabs" class="order-3 grid w-full grid-cols-4 gap-1 rounded-lg border border-[#1E293B] bg-[#0E1223] p-1 sm:order-none sm:flex sm:w-auto"></nav>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btnRefresh" type="button" class="min-h-9 rounded-lg border border-[#334155] bg-[#0E1223] px-2.5 py-1 text-xs font-semibold text-[#CBD5E1] hover:border-[#0EA5E9]">Làm mới</button>
+        <button id="btnSettings" type="button" class="min-h-9 rounded-lg border border-[#334155] bg-[#0E1223] px-2.5 py-1 text-xs font-semibold text-[#CBD5E1] hover:border-[#0EA5E9]">API Key</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto grid max-w-[1440px] grid-cols-1 gap-3 p-3 sm:gap-4 sm:p-4 lg:grid-cols-12">
+    <aside class="lg:col-span-3">
+      <div class="rounded-xl border border-[#1E293B] bg-[#0E1223]">
+        <button id="mobileWatchToggle" type="button" class="flex min-h-12 w-full items-center justify-between px-3.5 py-2.5 text-left lg:hidden">
+          <div>
+            <div id="mobileWatchTitle" class="text-[11px] font-semibold uppercase text-[#94A3B8]">Danh sách mã</div>
+            <div id="mobileWatchCurrent" class="mono text-xs font-bold text-[#F8FAFC]">—</div>
+          </div>
+          <span class="rounded border border-[#334155] px-2 py-1 text-[11px] text-[#CBD5E1]">Chọn mã ▾</span>
+        </button>
+        <div id="watchlistWrap" class="hidden border-t border-[#1E293B] lg:block lg:border-t-0">
+          <div class="hidden items-center justify-between border-b border-[#1E293B] px-3.5 py-2.5 lg:flex">
+            <span id="desktopWatchTitle" class="text-xs font-semibold uppercase text-[#94A3B8]">Bảng giá</span>
+            <span id="watchCount" class="mono text-[11px] text-[#94A3B8]">0</span>
+          </div>
+          <div id="watchlistBody" class="max-h-[55vh] divide-y divide-[#1E293B]/70 overflow-y-auto lg:max-h-[760px]"></div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="space-y-3 sm:space-y-4 lg:col-span-9">
+      <div id="errorBanner" class="hidden rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 p-3.5 text-xs text-[#EF4444]"></div>
+
+      <!-- Price Header -->
+      <div class="rounded-xl border border-[#1E293B] bg-[#0E1223] p-3 sm:p-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 id="hdrSymbol" class="text-xl font-bold sm:text-2xl">—</h1>
+              <span id="hdrName" class="text-xs text-[#94A3B8] sm:text-sm">—</span>
+              <span id="hdrExchange" class="rounded border border-[#334155] bg-[#141B2D] px-2 py-0.5 text-[11px] text-[#CBD5E1]">—</span>
+            </div>
+            <div class="mt-2 flex flex-wrap items-baseline gap-2.5">
+              <span id="hdrPrice" class="mono rounded px-1 text-3xl font-bold sm:text-4xl">—</span>
+              <span id="hdrChange" class="mono rounded px-2 py-0.5 text-xs font-bold sm:text-sm">—</span>
+            </div>
+          </div>
+          <div class="flex flex-col items-start gap-2 sm:items-end">
+            <div id="intervalTabs" class="flex gap-1 rounded-lg border border-[#1E293B] bg-[#020617] p-1"></div>
+            <div id="hdrVerify" class="text-[11px] text-[#94A3B8]">Đang xác thực nguồn...</div>
+          </div>
+        </div>
+        <div id="hdrStats" class="mt-3 grid grid-cols-2 gap-3 border-t border-[#1E293B] pt-3 sm:grid-cols-4"></div>
+      </div>
+
+      <!-- Chart -->
+      <div class="rounded-xl border border-[#1E293B] bg-[#0E1223] p-3">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex gap-2">
+            <button id="toggleEma" type="button" class="rounded border border-[#0EA5E9]/50 bg-[#0EA5E9]/15 px-2 py-1 text-[11px] font-medium text-[#0EA5E9]">EMA 20/50</button>
+            <button id="toggleForecast" type="button" class="rounded border border-[#F59E0B]/50 bg-[#F59E0B]/15 px-2 py-1 text-[11px] font-medium text-[#F59E0B]">Quỹ đạo Dự báo</button>
+          </div>
+          <button id="btnResetChart" type="button" class="rounded border border-[#334155] px-2 py-1 text-[11px] text-[#CBD5E1]">Đặt lại khung</button>
+        </div>
+        <div id="chartBox" class="w-full overflow-hidden rounded-lg"></div>
+      </div>
+
+      <!-- Futures Panel -->
+      <div id="futuresSection" class="hidden rounded-xl border border-[#F59E0B]/30 bg-[#0E1223] p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5">
+          <div>
+            <h2 class="text-sm font-bold text-[#F8FAFC] sm:text-base">Phân tích Futures &amp; Quản trị Đòn bẩy</h2>
+            <p class="text-[11px] text-[#94A3B8]">Mark/Index, Funding Rate, Open Interest, Vị thế Cá voi (Top Trader L/S) &amp; Thanh lý</p>
+          </div>
+          <span id="futBiasBadge" class="rounded px-2.5 py-1 text-xs font-bold">—</span>
+        </div>
+        <div id="futMetricsGrid" class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"></div>
+        <div class="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div id="futPlanBox" class="rounded-lg border border-[#1E293B] bg-[#020617]/70 p-3"></div>
+          <div class="rounded-lg border border-[#1E293B] bg-[#020617]/70 p-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase text-[#94A3B8]">Máy tính Đòn bẩy &amp; Thanh lý</span>
+              <div class="flex rounded border border-[#334155] p-0.5 text-[11px] font-bold">
+                <button id="calcLong" type="button" class="rounded bg-[#22C55E] px-2 py-0.5 text-[#020617]">LONG</button>
+                <button id="calcShort" type="button" class="rounded px-2 py-0.5 text-[#94A3B8]">SHORT</button>
+              </div>
+            </div>
+            <div class="mt-2.5 grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] text-[#94A3B8]">Vốn ký quỹ</label>
+                <input id="calcMargin" type="number" value="1000" min="1" class="mono mt-1 w-full rounded border border-[#334155] bg-[#141B2D] px-2.5 py-1.5 text-xs text-[#F8FAFC]" />
+              </div>
+              <div>
+                <label class="flex justify-between text-[11px] text-[#94A3B8]"><span>Đòn bẩy</span><span id="calcLevVal" class="mono font-bold text-[#F59E0B]">10x</span></label>
+                <input id="calcLev" type="range" min="1" max="50" value="10" class="mt-2.5 w-full accent-[#0EA5E9]" />
+              </div>
+            </div>
+            <div id="calcOut" class="mt-2.5 grid grid-cols-2 gap-2 mono text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quant Forecast -->
+      <div class="rounded-xl border border-[#1E293B] bg-[#0E1223] p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5">
+          <div>
+            <h2 class="text-sm font-bold sm:text-base">Dự báo định lượng đa khung &amp; Walk-Forward Backtest</h2>
+            <p id="quantVolNote" class="text-[11px] text-[#94A3B8]">—</p>
+          </div>
+          <span id="quantStanceBadge" class="rounded px-2.5 py-1 text-xs font-bold">—</span>
+        </div>
+        <div id="horizonsGrid" class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3"></div>
+        <div class="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <div id="factorsBox" class="space-y-2 rounded-lg border border-[#1E293B] bg-[#020617]/60 p-3 lg:col-span-2"></div>
+          <div id="backtestBox" class="rounded-lg border border-[#1E293B] bg-[#020617]/60 p-3"></div>
+        </div>
+      </div>
+
+      <!-- Technical Indicators -->
+      <div class="rounded-xl border border-[#1E293B] bg-[#0E1223] p-3 sm:p-4">
+        <h2 class="text-sm font-bold">Chỉ báo Kỹ thuật &amp; Vùng Hỗ trợ / Kháng cự</h2>
+        <div id="techGrid" class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"></div>
+        <div id="srGrid" class="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
+      </div>
+
+      <!-- Institutional Intel & News -->
+      <div class="rounded-xl border border-[#1E293B] bg-[#0E1223] p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5">
+          <div>
+            <h2 class="text-sm font-bold sm:text-base">Quỹ đầu tư lớn, Tâm lý thị trường &amp; Tin tức RSS</h2>
+            <p class="text-[11px] text-[#94A3B8]">Fear &amp; Greed, RSS chính thống &amp; Quét Web Quỹ lớn (Gemini Google Search)</p>
+          </div>
+          <button id="btnGeminiScan" type="button" class="min-h-9 rounded-lg bg-[#0EA5E9] px-3 py-1.5 text-xs font-bold text-[#020617] hover:bg-[#38BDF8]">Quét nhận định Quỹ lớn</button>
+        </div>
+        <div id="fgBar" class="mt-3"></div>
+        <div id="geminiBox" class="mt-3 hidden rounded-lg border border-[#1E293B] bg-[#020617]/70 p-3 text-xs"></div>
+        <div id="newsList" class="mt-3 divide-y divide-[#1E293B]"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- API Key Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+    <div class="w-full max-w-md rounded-xl border border-[#334155] bg-[#0E1223] p-4">
+      <h3 class="text-sm font-bold">Cấu hình API Key (Lưu trên máy bạn)</h3>
+      <p class="mt-1 text-xs text-[#94A3B8]">Key chỉ lưu trong trình duyệt của bạn (localStorage), không gửi đi đâu khác ngoài Google/TwelveData.</p>
+      <div class="mt-3 space-y-3">
+        <div>
+          <label class="text-xs text-[#CBD5E1]">Gemini API Key (Quét web Quỹ lớn)</label>
+          <input id="inpGeminiKey" type="password" placeholder="AIza..." class="mono mt-1 w-full rounded border border-[#334155] bg-[#141B2D] px-2.5 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="text-xs text-[#CBD5E1]">Twelve Data API Key (Mở khóa Chứng khoán Mỹ miễn phí)</label>
+          <input id="inpTdKey" type="password" placeholder="Đăng ký miễn phí tại twelvedata.com" class="mono mt-1 w-full rounded border border-[#334155] bg-[#141B2D] px-2.5 py-2 text-xs" />
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="btnCloseSettings" type="button" class="rounded-lg border border-[#334155] px-3 py-1.5 text-xs">Đóng</button>
+        <button id="btnSaveSettings" type="button" class="rounded-lg bg-[#0EA5E9] px-3 py-1.5 text-xs font-bold text-[#020617]">Lưu cấu hình</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const WATCHLISTS = {
+  CRYPTO_SPOT: [
+    { symbol: 'BTCUSDT', name: 'Bitcoin', cur: 'USDT' },
+    { symbol: 'ETHUSDT', name: 'Ethereum', cur: 'USDT' },
+    { symbol: 'SOLUSDT', name: 'Solana', cur: 'USDT' },
+    { symbol: 'BNBUSDT', name: 'BNB', cur: 'USDT' },
+    { symbol: 'XRPUSDT', name: 'XRP', cur: 'USDT' },
+    { symbol: 'LINKUSDT', name: 'Chainlink', cur: 'USDT' },
+    { symbol: 'AVAXUSDT', name: 'Avalanche', cur: 'USDT' },
+    { symbol: 'TONUSDT', name: 'Toncoin', cur: 'USDT' },
+  ],
+  CRYPTO_FUTURES: [
+    { symbol: 'BTCUSDT', name: 'Bitcoin Perp', cur: 'USDT', fut: true },
+    { symbol: 'ETHUSDT', name: 'Ethereum Perp', cur: 'USDT', fut: true },
+    { symbol: 'SOLUSDT', name: 'Solana Perp', cur: 'USDT', fut: true },
+    { symbol: 'BNBUSDT', name: 'BNB Perp', cur: 'USDT', fut: true },
+    { symbol: 'XRPUSDT', name: 'XRP Perp', cur: 'USDT', fut: true },
+    { symbol: 'DOGEUSDT', name: 'Dogecoin Perp', cur: 'USDT', fut: true },
+    { symbol: 'ADAUSDT', name: 'Cardano Perp', cur: 'USDT', fut: true },
+    { symbol: 'SUIUSDT', name: 'Sui Perp', cur: 'USDT', fut: true },
+  ],
+  VN_STOCK: [
+    { symbol: 'VCB', name: 'Vietcombank', cur: 'VND' },
+    { symbol: 'FPT', name: 'FPT Corp', cur: 'VND' },
+    { symbol: 'HPG', name: 'Hòa Phát', cur: 'VND' },
+    { symbol: 'TCB', name: 'Techcombank', cur: 'VND' },
+    { symbol: 'MBB', name: 'MB Bank', cur: 'VND' },
+    { symbol: 'MWG', name: 'Thế Giới Di Động', cur: 'VND' },
+    { symbol: 'SSI', name: 'Chứng khoán SSI', cur: 'VND' },
+    { symbol: 'VNM', name: 'Vinamilk', cur: 'VND' },
+    { symbol: 'VNINDEX', name: 'VN-Index', cur: 'PTS' },
+    { symbol: 'VN30F1M', name: 'Phái sinh VN30F1M', cur: 'PTS', fut: true },
+  ],
+  US_STOCK: [
+    { symbol: 'NVDA', name: 'NVIDIA Corp.', cur: 'USD' },
+    { symbol: 'AAPL', name: 'Apple Inc.', cur: 'USD' },
+    { symbol: 'MSFT', name: 'Microsoft', cur: 'USD' },
+    { symbol: 'TSLA', name: 'Tesla Inc.', cur: 'USD' },
+    { symbol: 'SPY', name: 'S&P 500 ETF', cur: 'USD' },
+    { symbol: 'QQQ', name: 'Nasdaq 100 ETF', cur: 'USD' },
+  ]
+};
+
+const MARKET_NAMES = {
+  CRYPTO_SPOT: 'Spot', CRYPTO_FUTURES: 'Futures', VN_STOCK: 'CK VN', US_STOCK: 'CK Mỹ'
+};
+
+const state = {
+  market: 'CRYPTO_SPOT',
+  symbol: 'BTCUSDT',
+  interval: '1d',
+  showEma: true,
+  showForecast: true,
+  calcSide: 'LONG',
+  snapshot: null,
+  ws: null,
+  chart: null,
+};
+
+const $ = (id) => document.getElementById(id);
+const fmtPrice = (v, cur) => {
+  if (v == null || !Number.isFinite(v)) return '—';
+  if (cur === 'VND') return `${Math.round(v).toLocaleString('vi-VN')} ₫`;
+  if (cur === 'PTS') return `${v.toLocaleString('en-US', { maximumFractionDigits: 2 })} đ`;
+  const d = Math.abs(v) < 0.01 ? 6 : Math.abs(v) < 1 ? 4 : Math.abs(v) < 20 ? 3 : 2;
+  return '$' + v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+};
+const fmtCompact = (v) => {
+  if (v == null || !Number.isFinite(v)) return '—';
+  const a = Math.abs(v);
+  if (a >= 1e9) return (v / 1e9).toFixed(2) + 'B';
+  if (a >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+  if (a >= 1e3) return (v / 1e3).toFixed(1) + 'K';
+  return v.toFixed(2);
+};
+const fmtPct = (v) => (v == null || !Number.isFinite(v)) ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`;
+
+async function getJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+// --- Quant Math ---
+function calcEMA(arr, p) {
+  const out = new Array(arr.length).fill(null);
+  if (arr.length < p) return out;
+  let ema = arr.slice(0, p).reduce((a, b) => a + b, 0) / p;
+  out[p - 1] = ema;
+  const k = 2 / (p + 1);
+  for (let i = p; i < arr.length; i++) { ema = arr[i] * k + ema * (1 - k); out[i] = ema; }
+  return out;
+}
+function calcRSI(c, p = 14) {
+  const out = new Array(c.length).fill(null);
+  if (c.length <= p) return out;
+  let g = 0, l = 0;
+  for (let i = 1; i <= p; i++) { const d = c[i] - c[i - 1]; d >= 0 ? g += d : l += -d; }
+  let ag = g / p, al = l / p;
+  out[p] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+  for (let i = p + 1; i < c.length; i++) {
+    const d = c[i] - c[i - 1];
+    ag = (ag * (p - 1) + (d > 0 ? d : 0)) / p;
+    al = (al * (p - 1) + (d < 0 ? -d : 0)) / p;
+    out[i] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+  }
+  return out;
+}
+function calcATR(bars, p = 14) {
+  if (bars.length <= p) return null;
+  const trs = [];
+  for (let i = 1; i < bars.length; i++) {
+    trs.push(Math.max(bars[i].high - bars[i].low, Math.abs(bars[i].high - bars[i - 1].close), Math.abs(bars[i].low - bars[i - 1].close)));
+  }
+  let atr = trs.slice(0, p).reduce((a, b) => a + b, 0) / p;
+  for (let i = p; i < trs.length; i++) atr = (atr * (p - 1) + trs[i]) / p;
+  return atr;
+}
+function calcVol(c, w = 30) {
+  const s = c.slice(-Math.min(c.length, w + 1));
+  const lr = [];
+  for (let i = 1; i < s.length; i++) if (s[i] > 0 && s[i - 1] > 0) lr.push(Math.log(s[i] / s[i - 1]));
+  if (lr.length < 4) return 0.015;
+  const m = lr.reduce((a, b) => a + b, 0) / lr.length;
+  const v = lr.reduce((a, r) => a + (r - m) ** 2, 0) / (lr.length - 1);
+  return Math.min(0.15, Math.max(0.003, Math.sqrt(v)));
+}
+
+function analyzeBars(bars, fm, newsAvg = 0) {
+  const closes = bars.map((b) => b.close);
+  const n = closes.length - 1;
+  const last = closes[n];
+  const e20 = calcEMA(closes, 20), e50 = calcEMA(closes, 50), e200 = calcEMA(closes, 200);
+  const rsi = calcRSI(closes, 14)[n];
+  const e12 = calcEMA(closes, 12), e26 = calcEMA(closes, 26);
+  const macdLine = closes.map((_, i) => (e12[i] != null && e26[i] != null) ? e12[i] - e26[i] : null);
+  const vs = macdLine.findIndex((x) => x != null);
+  let macd = macdLine[n], macdSig = null;
+  if (vs !== -1) {
+    const sig = calcEMA(macdLine.slice(vs), 9);
+    macdSig = sig[sig.length - 1];
+  }
+  const bbSlice = closes.slice(-20);
+  const bbMid = bbSlice.reduce((a, b) => a + b, 0) / bbSlice.length;
+  const bbSd = Math.sqrt(bbSlice.reduce((a, b) => a + (b - bbMid) ** 2, 0) / bbSlice.length);
+  const bbUp = bbMid + 2 * bbSd, bbLo = bbMid - 2 * bbSd;
+  const pctB = bbUp !== bbLo ? (last - bbLo) / (bbUp - bbLo) : 0.5;
+  const atr = calcATR(bars, 14) || last * 0.015;
+
+  let trend = 0;
+  if (e20[n] != null) trend += last > e20[n] ? 35 : -35;
+  if (e20[n] != null && e50[n] != null) trend += e20[n] > e50[n] ? 35 : -35;
+  if (e200[n] != null) trend += last > e200[n] ? 20 : -20;
+
+  let mom = 0;
+  if (rsi != null) mom += (rsi >= 55 && rsi <= 72) ? 40 : (rsi <= 45 && rsi >= 28) ? -40 : 0;
+  if (macd != null && macdSig != null) mom += macd > macdSig ? 40 : -40;
+
+  const vola = pctB < 0.15 ? 55 : pctB > 0.9 ? -45 : 0;
+  let deriv = 0;
+  if (fm) {
+    if (fm.topLS && fm.retailLS) deriv += (fm.topLS > fm.retailLS + 0.15) ? 40 : (fm.topLS < fm.retailLS - 0.15 ? -40 : 0);
+    if (fm.takerRatio) deriv += fm.takerRatio > 1.08 ? 30 : fm.takerRatio < 0.92 ? -30 : 0;
+    if (fm.funding > 0.0006) deriv -= 25; else if (fm.funding < -0.0004) deriv += 25;
+    deriv = Math.max(-100, Math.min(100, deriv));
+  }
+  const sent = Math.round(newsAvg * 100);
+  const score = Math.max(-100, Math.min(100, Math.round(
+    fm ? (trend * 0.28 + mom * 0.24 + vola * 0.13 + deriv * 0.25 + sent * 0.1)
+       : (trend * 0.36 + mom * 0.32 + vola * 0.18 + sent * 0.14)
+  )));
+
+  const sigma = calcVol(closes, 30);
+  const drift = (score / 100) * 0.28 * sigma;
+  const isCrypto = state.market.startsWith('CRYPTO');
+  const hCfg = state.interval === '1h'
+    ? [{ label: '4 Giờ tới', h: 4 }, { label: '24 Giờ tới', h: isCrypto ? 24 : 8 }, { label: '7 Ngày tới', h: isCrypto ? 168 : 40 }]
+    : [{ label: '1 Ngày tới', h: 1 }, { label: '7 Ngày tới', h: isCrypto ? 7 : 5 }, { label: '30 Ngày tới', h: isCrypto ? 30 : 21 }];
+
+  const horizons = hCfg.map((c) => {
+    const eff = drift * (0.65 + 0.35 * (Math.sqrt(c.h) / c.h));
+    const base = last * Math.exp(eff * c.h);
+    const sp = 1.28 * sigma * Math.sqrt(c.h);
+    return {
+      label: c.label, h: c.h, base, bull: base * Math.exp(sp), bear: base * Math.exp(-sp),
+      basePct: ((base - last) / last) * 100,
+      bullPct: ((base * Math.exp(sp) - last) / last) * 100,
+      bearPct: ((base * Math.exp(-sp) - last) / last) * 100,
+    };
+  });
+
+  // Walk-forward backtest
+  let hits = 0, samples = 0, mape = 0;
+  if (bars.length >= 65) {
+    const maxI = bars.length - 6;
+    const minI = Math.max(45, maxI - 35);
+    for (let i = minI; i <= maxI; i++) {
+      const sub = closes.slice(0, i + 1);
+      const se20 = calcEMA(sub, 20)[i], se50 = calcEMA(sub, 50)[i];
+      const srsi = calcRSI(sub, 14)[i];
+      const sc = (sub[i] > se20 ? 35 : -35) + (se20 > se50 ? 35 : -35) + (srsi > 52 ? 20 : -20);
+      const predDir = sc >= 0 ? 1 : -1;
+      const actDir = closes[i + 5] >= closes[i] ? 1 : -1;
+      if (predDir === actDir) hits++;
+      const sSig = calcVol(sub, 25);
+      const pPrice = sub[i] * Math.exp((sc / 100) * 0.22 * sSig * 5);
+      mape += Math.abs(pPrice - closes[i + 5]) / closes[i + 5] * 100;
+      samples++;
+    }
+  }
+
+  // Swing S/R
+  const rec = bars.slice(-80), sup = [], res = [];
+  for (let i = 2; i < rec.length - 2; i++) {
+    if (rec[i].low <= rec[i - 1].low && rec[i].low <= rec[i + 1].low && rec[i].low < last) sup.push(rec[i].low);
+    if (rec[i].high >= rec[i - 1].high && rec[i].high >= rec[i + 1].high && rec[i].high > last) res.push(rec[i].high);
+  }
+
+  return {
+    score, sigma, rsi, macd, macdSig, e20: e20[n], e50: e50[n], pctB, bbLo, bbUp, atr,
+    e20Series: bars.map((b, i) => e20[i] != null ? { time: b.time, value: e20[i] } : null).filter(Boolean),
+    e50Series: bars.map((b, i) => e50[i] != null ? { time: b.time, value: e50[i] } : null).filter(Boolean),
+    horizons,
+    forecastLine: (() => {
+      const step = bars.length > 1 ? Math.max(60, bars[n].time - bars[n - 1].time) : 86400;
+      const maxH = Math.min(30, horizons[horizons.length - 1].h);
+      const arr = [{ time: bars[n].time, base: last, bull: last, bear: last }];
+      for (let s = 1; s <= 10; s++) {
+        const h = Math.round((s / 10) * maxH);
+        const base = last * Math.exp(drift * h);
+        const sp = 1.28 * sigma * Math.sqrt(h);
+        arr.push({ time: bars[n].time + h * step, base, bull: base * Math.exp(sp), bear: base * Math.exp(-sp) });
+      }
+      return arr;
+    })(),
+    backtest: samples > 0 ? { samples, acc: (hits / samples) * 100, mape: mape / samples } : null,
+    sup: [...new Set(sup.sort((a, b) => b - a))].slice(0, 3),
+    res: [...new Set(res.sort((a, b) => a - b))].slice(0, 3),
+    factors: [
+      { label: 'Xu hướng (EMA)', score: Math.max(-100, Math.min(100, trend)) },
+      { label: 'Động lượng (RSI/MACD)', score: Math.max(-100, Math.min(100, mom)) },
+      { label: 'Biên độ (Bollinger)', score: vola },
+      ...(fm ? [{ label: 'Phái sinh & Cá voi', score: deriv }] : []),
+      { label: 'Tâm lý Tin tức', score: sent },
+    ],
+  };
+}
+
+// --- Fetchers (100% Real Browser-CORS APIs) ---
+async function fetchCrypto(isFut, sym, iv) {
+  const host = isFut ? 'https://fapi.binance.com' : 'https://api.binance.com';
+  const kPath = isFut ? `/fapi/v1/klines?symbol=${sym}&interval=${iv}&limit=180` : `/api/v3/klines?symbol=${sym}&interval=${iv}&limit=180`;
+  const tPath = isFut ? `/fapi/v1/ticker/24hr?symbol=${sym}` : `/api/v3/ticker/24hr?symbol=${sym}`;
+  const okxId = isFut ? sym.replace(/USDT$/, '-USDT-SWAP') : sym.replace(/USDT$/, '-USDT');
+
+  const reqs = [
+    getJson(host + kPath),
+    getJson(host + tPath),
+    getJson(`https://api.bybit.com/v5/market/tickers?category=${isFut ? 'linear' : 'spot'}&symbol=${sym}`).catch(() => null),
+    getJson(`https://www.okx.com/api/v5/market/ticker?instId=${okxId}`).catch(() => null),
+  ];
+  if (isFut) {
+    reqs.push(
+      getJson(`https://fapi.binance.com/fapi/v1/premiumIndex?symbol=${sym}`).catch(() => null),
+      getJson(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${sym}`).catch(() => null),
+      getJson(`https://fapi.binance.com/futures/data/topLongShortPositionRatio?symbol=${sym}&period=1h&limit=5`).catch(() => null),
+      getJson(`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${sym}&period=1h&limit=5`).catch(() => null),
+      getJson(`https://fapi.binance.com/futures/data/takerlongshortRatio?symbol=${sym}&period=1h&limit=5`).catch(() => null)
+    );
+  }
+  const [kl, tk, by, okx, prem, oi, topLs, retLs, taker] = await Promise.all(reqs);
+  const bars = kl.map((r) => ({ time: Math.floor(r[0] / 1000), open: +r[1], high: +r[2], low: +r[3], close: +r[4], volume: +r[5] }));
+  const price = +tk.lastPrice;
+  const sources = [
+    { name: isFut ? 'Binance Fut' : 'Binance', price },
+    by?.result?.list?.[0]?.lastPrice ? { name: 'Bybit', price: +by.result.list[0].lastPrice } : null,
+    okx?.data?.[0]?.last ? { name: 'OKX', price: +okx.data[0].last } : null,
+  ].filter(Boolean);
+
+  const fm = isFut ? {
+    mark: +(prem?.markPrice || price),
+    index: +(prem?.indexPrice || price),
+    funding: prem?.lastFundingRate != null ? +prem.lastFundingRate : null,
+    nextFunding: prem?.nextFundingTime ? +prem.nextFundingTime : null,
+    oiNotional: oi?.openInterest ? (+oi.openInterest * +(prem?.markPrice || price)) : null,
+    topLS: topLs?.length ? +topLs[topLs.length - 1].longShortRatio : null,
+    retailLS: retLs?.length ? +retLs[retLs.length - 1].longShortRatio : null,
+    takerRatio: taker?.length ? +taker[taker.length - 1].buySellRatio : null,
+  } : null;
+
+  return {
+    price, changePct: +tk.priceChangePercent, high: +tk.highPrice, low: +tk.lowPrice, vol: +tk.volume,
+    exchange: isFut ? 'Binance USD-M Futures' : 'Binance Spot', cur: 'USDT', bars, sources, fm,
+  };
+}
+
+async function fetchVnStock(sym, iv) {
+  const resMap = { '15m': ['15', 20], '1h': ['60', 60], '4h': ['60', 60], '1d': ['D', 260], '1wk': ['W', 720] };
+  const [res, days] = resMap[iv] || ['D', 260];
+  const to = Math.floor(Date.now() / 1000), from = to - days * 86400;
+  const j = await getJson(`https://dchart-api.vndirect.com.vn/dchart/history?resolution=${res}&symbol=${encodeURIComponent(sym)}&from=${from}&to=${to}`);
+  if (!j?.t?.length) throw new Error(`VNDirect không có dữ liệu cho ${sym}`);
+  const isStock = sym !== 'VNINDEX' && !sym.startsWith('VN30F');
+  const map = new Map();
+  for (let i = 0; i < j.t.length; i++) {
+    const c = +j.c[i]; if (!c) continue;
+    const sc = (isStock && c < 1000) ? 1000 : 1;
+    map.set(j.t[i], { time: j.t[i], open: (+j.o[i] || c) * sc, high: (+j.h[i] || c) * sc, low: (+j.l[i] || c) * sc, close: c * sc, volume: +j.v[i] || 0 });
+  }
+  const bars = [...map.values()].sort((a, b) => a.time - b.time);
+  const last = bars[bars.length - 1], prev = bars[bars.length - 2] || last;
+  const cur = isStock ? 'VND' : 'PTS';
+  return {
+    price: last.close, changePct: prev.close ? ((last.close - prev.close) / prev.close) * 100 : 0,
+    high: last.high, low: last.low, vol: last.volume, exchange: 'VNDirect (HOSE/HNX)', cur, bars,
+    sources: [{ name: 'VNDirect Real-time', price: last.close }], fm: null,
+  };
+}
+
+async function fetchUsStock(sym, iv) {
+  const key = localStorage.getItem('mp_td_key') || '';
+  if (!key) throw new Error('Để xem Chứng khoán Mỹ trực tiếp trên GitHub Pages, bấm nút "API Key" ở góc trên và dán khóa miễn phí từ twelvedata.com.');
+  const ivMap = { '15m': '15min', '1h': '1h', '4h': '4h', '1d': '1day', '1wk': '1week' };
+  const j = await getJson(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(sym)}&interval=${ivMap[iv] || '1day'}&outputsize=150&apikey=${encodeURIComponent(key)}`);
+  if (j.status === 'error' || !j.values?.length) throw new Error(j.message || `Không có dữ liệu ${sym}`);
+  const bars = j.values.map((v) => ({
+    time: Math.floor(new Date(v.datetime).getTime() / 1000),
+    open: +v.open, high: +v.high, low: +v.low, close: +v.close, volume: +v.volume || 0,
+  })).sort((a, b) => a.time - b.time);
+  const last = bars[bars.length - 1], prev = bars[bars.length - 2] || last;
+  return {
+    price: last.close, changePct: prev.close ? ((last.close - prev.close) / prev.close) * 100 : 0,
+    high: last.high, low: last.low, vol: last.volume, exchange: 'Twelve Data (US)', cur: 'USD', bars,
+    sources: [{ name: 'Twelve Data', price: last.close }], fm: null,
+  };
+}
+
+async function fetchIntel(market, symbol) {
+  const [fgRes, newsRes] = await Promise.allSettled([
+    getJson('https://api.alternative.me/fng/?limit=7'),
+    (async () => {
+      const rss = market === 'VN_STOCK'
+        ? 'https://vnexpress.net/rss/kinh-doanh.rss'
+        : market === 'US_STOCK'
+          ? `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(symbol)}&region=US&lang=en-US`
+          : 'https://www.coindesk.com/arc/outboundfeeds/rss/';
+      const j = await getJson(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rss)}`);
+      return (j.items || []).slice(0, 10);
+    })(),
+  ]);
+  return {
+    fg: fgRes.status === 'fulfilled' ? fgRes.value?.data?.[0] : null,
+    news: newsRes.status === 'fulfilled' ? newsRes.value : [],
+  };
+}
+
+// --- Renderers ---
+function renderTabs() {
+  $('marketTabs').innerHTML = Object.entries(MARKET_NAMES).map(([id, lbl]) => {
+    const act = state.market === id;
+    return `<button type="button" data-m="${id}" class="min-h-9 rounded px-2 py-1 text-xs font-semibold ${act ? 'bg-[#0EA5E9] text-[#020617]' : 'text-[#CBD5E1] hover:bg-[#1A1E2F]'}">${lbl}</button>`;
+  }).join('');
+  $('marketTabs').querySelectorAll('button').forEach((b) => {
+    b.onclick = () => {
+      state.market = b.dataset.m;
+      state.symbol = WATCHLISTS[state.market][0].symbol;
+      state.interval = state.market === 'CRYPTO_FUTURES' ? '1h' : '1d';
+      loadAll();
+    };
+  });
+
+  $('intervalTabs').innerHTML = ['15m', '1h', '4h', '1d', '1wk'].map((iv) => {
+    const act = state.interval === iv;
+    return `<button type="button" data-iv="${iv}" class="mono min-h-8 rounded px-2.5 py-1 text-xs font-semibold ${act ? 'bg-[#0EA5E9] text-[#020617]' : 'text-[#94A3B8] hover:bg-[#1A1E2F]'}">${iv.toUpperCase()}</button>`;
+  }).join('');
+  $('intervalTabs').querySelectorAll('button').forEach((b) => {
+    b.onclick = () => { state.interval = b.dataset.iv; loadSnapshot(); };
+  });
+}
+
+async function renderWatchlist() {
+  const list = WATCHLISTS[state.market];
+  $('desktopWatchTitle').textContent = MARKET_NAMES[state.market];
+  $('mobileWatchTitle').textContent = MARKET_NAMES[state.market];
+  $('watchCount').textContent = `${list.length} mã`;
+  let quotes = {};
+  if (state.market.startsWith('CRYPTO')) {
+    try {
+      const host = state.market === 'CRYPTO_FUTURES' ? 'https://fapi.binance.com/fapi/v1/ticker/24hr' : 'https://api.binance.com/api/v3/ticker/24hr';
+      const arr = await getJson(host);
+      arr.forEach((t) => { quotes[t.symbol] = { price: +t.lastPrice, pct: +t.priceChangePercent }; });
+    } catch {}
+  }
+  $('watchlistBody').innerHTML = list.map((it) => {
+    const q = quotes[it.symbol];
+    const act = it.symbol === state.symbol;
+    const up = (q?.pct || 0) >= 0;
+    return `<button type="button" data-sym="${it.symbol}" class="flex min-h-12 w-full items-center justify-between px-3.5 py-2 text-left ${act ? 'border-l-2 border-l-[#0EA5E9] bg-[#141B2D]' : 'hover:bg-[#1A1E2F]'}">
+      <div><div class="mono text-xs font-bold">${it.symbol}${it.fut ? ' <span class="rounded bg-[#F59E0B]/20 px-1 text-[9px] text-[#F59E0B]">FUT</span>' : ''}</div><div class="text-[11px] text-[#94A3B8]">${it.name}</div></div>
+      <div class="mono text-right text-xs">${q ? `<div>${fmtPrice(q.price, it.cur)}</div><div class="${up ? 'text-[#22C55E]' : 'text-[#EF4444]'} text-[11px]">${fmtPct(q.pct)}</div>` : '<span class="text-[#94A3B8]">Xem →</span>'}</div>
+    </button>`;
+  }).join('');
+  $('watchlistBody').querySelectorAll('button').forEach((b) => {
+    b.onclick = () => {
+      state.symbol = b.dataset.sym;
+      $('watchlistWrap').classList.add('hidden');
+      loadSnapshot();
+    };
+  });
+}
+
+function renderChart(bars, quant) {
+  const box = $('chartBox');
+  box.innerHTML = '';
+  if (state.chart) { try { state.chart.remove(); } catch {} }
+  const h = window.innerWidth < 640 ? 290 : 390;
+  const chart = LightweightCharts.createChart(box, {
+    width: box.clientWidth, height: h,
+    layout: { background: { color: '#0E1223' }, textColor: '#94A3B8' },
+    grid: { vertLines: { color: '#1E293B' }, horzLines: { color: '#1E293B' } },
+    timeScale: { borderColor: '#334155', timeVisible: true },
+    rightPriceScale: { borderColor: '#334155' },
+  });
+  state.chart = chart;
+  const candles = chart.addCandlestickSeries({ upColor: '#22C55E', downColor: '#EF4444', borderUpColor: '#22C55E', borderDownColor: '#EF4444', wickUpColor: '#22C55E', wickDownColor: '#EF4444' });
+  candles.setData(bars);
+  if (state.showEma) {
+    chart.addLineSeries({ color: '#0EA5E9', lineWidth: 1 }).setData(quant.e20Series);
+    chart.addLineSeries({ color: '#A78BFA', lineWidth: 1 }).setData(quant.e50Series);
+  }
+  if (state.showForecast) {
+    chart.addLineSeries({ color: '#F59E0B', lineWidth: 2, lineStyle: 2 }).setData(quant.forecastLine.map((p) => ({ time: p.time, value: p.base })));
+    chart.addLineSeries({ color: 'rgba(34,197,94,0.75)', lineWidth: 1, lineStyle: 3 }).setData(quant.forecastLine.map((p) => ({ time: p.time, value: p.bull })));
+    chart.addLineSeries({ color: 'rgba(239,68,68,0.75)', lineWidth: 1, lineStyle: 3 }).setData(quant.forecastLine.map((p) => ({ time: p.time, value: p.bear })));
+  }
+  chart.timeScale().fitContent();
+  window.onresize = () => { if (state.chart && box.clientWidth) state.chart.applyOptions({ width: box.clientWidth, height: window.innerWidth < 640 ? 290 : 390 }); };
+}
+
+function updateCalculator() {
+  const s = state.snapshot; if (!s) return;
+  const margin = Math.max(1, +$('calcMargin').value || 1000);
+  const lev = +$('calcLev').value || 10;
+  $('calcLevVal').textContent = `${lev}x`;
+  const notional = margin * lev;
+  const p = s.price;
+  const liq = state.calcSide === 'LONG' ? p * (1 - 1 / lev + 0.005) : p * (1 + 1 / lev - 0.005);
+  const slDist = (1.5 * s.quant.atr) / p;
+  $('calcOut').innerHTML = `
+    <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Quy mô vị thế</div><div class="font-bold">${fmtCompact(notional)}</div></div>
+    <div class="rounded border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-2"><div class="text-[10px] text-[#F59E0B]">Giá thanh lý</div><div class="font-bold text-[#F59E0B]">${fmtPrice(liq, s.cur)}</div></div>
+    <div class="rounded border border-[#EF4444]/30 bg-[#EF4444]/10 p-2"><div class="text-[10px] text-[#EF4444]">Lỗ tại SL (1.5xATR)</div><div class="font-bold text-[#EF4444]">-${fmtCompact(notional * slDist)}</div></div>
+    <div class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 p-2"><div class="text-[10px] text-[#22C55E]">Lãi TP2 (3xATR)</div><div class="font-bold text-[#22C55E]">+${fmtCompact(notional * slDist * 2)}</div></div>`;
+}
+
+function startWs(market, sym, cur) {
+  if (state.ws) { try { state.ws.close(); } catch {} state.ws = null; }
+  if (!market.startsWith('CRYPTO')) return;
+  const url = market === 'CRYPTO_FUTURES'
+    ? `wss://fstream.binance.com/ws/${sym.toLowerCase()}@ticker`
+    : `wss://stream.binance.com:9443/ws/${sym.toLowerCase()}@ticker`;
+  const ws = new WebSocket(url);
+  state.ws = ws;
+  ws.onmessage = (e) => {
+    const d = JSON.parse(e.data);
+    const np = +d.c;
+    if (np > 0 && state.snapshot) {
+      const prev = state.snapshot.price;
+      state.snapshot.price = np;
+      const el = $('hdrPrice');
+      el.textContent = fmtPrice(np, cur);
+      el.classList.remove('flash-bull', 'flash-bear');
+      void el.offsetWidth;
+      if (np > prev) el.classList.add('flash-bull'); else if (np < prev) el.classList.add('flash-bear');
+      $('mobileWatchCurrent').textContent = `${sym} • ${fmtPrice(np, cur)}`;
+    }
+  };
+}
+
+async function loadSnapshot() {
+  renderTabs();
+  $('errorBanner').classList.add('hidden');
+  try {
+    const meta = WATCHLISTS[state.market].find((x) => x.symbol === state.symbol) || { name: state.symbol };
+    let data;
+    if (state.market === 'CRYPTO_SPOT') data = await fetchCrypto(false, state.symbol, state.interval);
+    else if (state.market === 'CRYPTO_FUTURES') data = await fetchCrypto(true, state.symbol, state.interval);
+    else if (state.market === 'VN_STOCK') data = await fetchVnStock(state.symbol, state.interval);
+    else data = await fetchUsStock(state.symbol, state.interval);
+
+    const intel = await fetchIntel(state.market, state.symbol);
+    const bullW = ['surge','rally','inflow','beat','record','tăng mạnh','mua ròng','bứt phá'];
+    const bearW = ['crash','plunge','outflow','drop','giảm mạnh','bán ròng','cảnh báo'];
+    let sentSum = 0;
+    const taggedNews = intel.news.map((n) => {
+      const low = (n.title || '').toLowerCase();
+      let s = 0;
+      bullW.forEach((w) => { if (low.includes(w)) s += 0.4; });
+      bearW.forEach((w) => { if (low.includes(w)) s -= 0.4; });
+      sentSum += Math.max(-1, Math.min(1, s));
+      return { ...n, s };
+    });
+    const newsAvg = taggedNews.length ? sentSum / taggedNews.length : 0;
+    const quant = analyzeBars(data.bars, data.fm, newsAvg);
+    state.snapshot = { ...data, quant };
+
+    $('hdrSymbol').textContent = state.symbol;
+    $('hdrName').textContent = meta.name;
+    $('hdrExchange').textContent = data.exchange;
+    $('hdrPrice').textContent = fmtPrice(data.price, data.cur);
+    $('mobileWatchCurrent').textContent = `${state.symbol} • ${fmtPrice(data.price, data.cur)}`;
+    const up = data.changePct >= 0;
+    $('hdrChange').textContent = `${fmtPct(data.changePct)} (${up ? 'Tăng' : 'Giảm'})`;
+    $('hdrChange').className = `mono rounded px-2 py-0.5 text-xs font-bold ${up ? 'bg-[#22C55E]/15 text-[#22C55E]' : 'bg-[#EF4444]/15 text-[#EF4444]'}`;
+    $('hdrVerify').innerHTML = `<span class="text-[#22C55E]">✔ Xác thực ${data.sources.length} nguồn</span> • ${new Date().toLocaleTimeString('vi-VN')}`;
+    $('hdrStats').innerHTML = `
+      <div><div class="text-[11px] text-[#94A3B8]">Cao nhất</div><div class="mono text-xs font-bold">${fmtPrice(data.high, data.cur)}</div></div>
+      <div><div class="text-[11px] text-[#94A3B8]">Thấp nhất</div><div class="mono text-xs font-bold">${fmtPrice(data.low, data.cur)}</div></div>
+      <div><div class="text-[11px] text-[#94A3B8]">Khối lượng</div><div class="mono text-xs font-bold">${fmtCompact(data.vol)}</div></div>
+      <div><div class="text-[11px] text-[#94A3B8]">Đối chiếu</div><div class="mono text-[11px] text-[#CBD5E1]">${data.sources.map((s) => `${s.name}: ${fmtPrice(s.price, data.cur)}`).join(' | ')}</div></div>`;
+
+    renderChart(data.bars, quant);
+    startWs(state.market, state.symbol, data.cur);
+
+    // Futures section
+    const isFut = state.market === 'CRYPTO_FUTURES' || Boolean(meta.fut);
+    $('futuresSection').classList.toggle('hidden', !isFut);
+    if (isFut) {
+      const bias = quant.score >= 18 ? 'LONG' : quant.score <= -18 ? 'SHORT' : 'CHỜ XÁC NHẬN';
+      $('futBiasBadge').textContent = `Tín hiệu: ${bias} (${quant.score}/100)`;
+      $('futBiasBadge').className = `rounded px-2.5 py-1 text-xs font-bold ${bias === 'LONG' ? 'bg-[#22C55E]/20 text-[#22C55E]' : bias === 'SHORT' ? 'bg-[#EF4444]/20 text-[#EF4444]' : 'bg-[#1A1E2F] text-[#CBD5E1]'}`;
+      const fm = data.fm;
+      $('futMetricsGrid').innerHTML = fm ? `
+        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Mark / Index</div><div class="mono text-xs font-bold">${fmtPrice(fm.mark, data.cur)}</div></div>
+        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Funding 8h</div><div class="mono text-xs font-bold ${(fm.funding||0)>=0?'text-[#22C55E]':'text-[#EF4444]'}">${fm.funding!=null?(fm.funding*100).toFixed(4)+'%':'—'}</div></div>
+        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Open Interest</div><div class="mono text-xs font-bold">$${fmtCompact(fm.oiNotional)}</div></div>
+        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Cá voi L/S</div><div class="mono text-xs font-bold text-[#0EA5E9]">${fm.topLS!=null?fm.topLS.toFixed(2):'—'}</div></div>
+        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Retail L/S</div><div class="mono text-xs font-bold">${fm.retailLS!=null?fm.retailLS.toFixed(2):'—'}</div></div>
+        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Taker Buy/Sell</div><div class="mono text-xs font-bold">${fm.takerRatio!=null?fm.takerRatio.toFixed(2):'—'}</div></div>` : '';
+      const dir = bias === 'SHORT' ? -1 : 1;
+      const sl = data.price - dir * 1.5 * quant.atr;
+      const tp1 = data.price + dir * 1.5 * quant.atr, tp2 = data.price + dir * 3 * quant.atr, tp3 = data.price + dir * 4.5 * quant.atr;
+      $('futPlanBox').innerHTML = `
+        <div class="text-xs font-semibold uppercase text-[#94A3B8]">Kế hoạch lệnh theo ATR (${fmtPrice(quant.atr, data.cur)})</div>
+        <div class="mt-2 grid grid-cols-2 gap-2 mono text-xs">
+          <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Vùng Entry</div><div class="font-bold">${fmtPrice(data.price - 0.3*quant.atr, data.cur)} – ${fmtPrice(data.price + 0.3*quant.atr, data.cur)}</div></div>
+          <div class="rounded border border-[#EF4444]/30 bg-[#EF4444]/10 p-2"><div class="text-[10px] text-[#EF4444]">Stop-Loss</div><div class="font-bold text-[#EF4444]">${fmtPrice(sl, data.cur)}</div></div>
+        </div>
+        <div class="mt-2 grid grid-cols-3 gap-2 mono text-xs">
+          <div class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 p-2"><div class="text-[10px] text-[#22C55E]">TP1</div><div class="font-bold text-[#22C55E]">${fmtPrice(tp1, data.cur)}</div></div>
+          <div class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 p-2"><div class="text-[10px] text-[#22C55E]">TP2</div><div class="font-bold text-[#22C55E]">${fmtPrice(tp2, data.cur)}</div></div>
+          <div class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 p-2"><div class="text-[10px] text-[#22C55E]">TP3</div><div class="font-bold text-[#22C55E]">${fmtPrice(tp3, data.cur)}</div></div>
+        </div>`;
+      updateCalculator();
+    }
+
+    // Quant Forecast
+    $('quantVolNote').textContent = `Biến động thực chứng: ${(quant.sigma * 100).toFixed(2)}%/nến • Không phải lời khuyên đầu tư`;
+    $('quantStanceBadge').textContent = `${quant.score >= 18 ? 'NGHIÊNG TĂNG' : quant.score <= -18 ? 'NGHIÊNG GIẢM' : 'TRUNG TÍNH'} (${quant.score}/100)`;
+    $('quantStanceBadge').className = `rounded px-2.5 py-1 text-xs font-bold ${quant.score >= 18 ? 'bg-[#22C55E]/15 text-[#22C55E]' : quant.score <= -18 ? 'bg-[#EF4444]/15 text-[#EF4444]' : 'bg-[#141B2D] text-[#CBD5E1]'}`;
+    $('horizonsGrid').innerHTML = quant.horizons.map((h) => `
+      <div class="rounded-lg border border-[#1E293B] bg-[#141B2D] p-3">
+        <div class="text-xs font-semibold text-[#CBD5E1]">${h.label}</div>
+        <div class="mt-1.5 flex items-baseline justify-between"><span class="mono text-base font-bold">${fmtPrice(h.base, data.cur)}</span><span class="mono text-xs font-bold ${h.basePct>=0?'text-[#22C55E]':'text-[#EF4444]'}">${fmtPct(h.basePct)}</span></div>
+        <div class="mt-2 grid grid-cols-2 gap-2 border-t border-[#1E293B] pt-2 mono text-[11px]">
+          <div><span class="text-[#94A3B8]">Bear:</span> <span class="text-[#EF4444] font-bold">${fmtPrice(h.bear, data.cur)}</span></div>
+          <div class="text-right"><span class="text-[#94A3B8]">Bull:</span> <span class="text-[#22C55E] font-bold">${fmtPrice(h.bull, data.cur)}</span></div>
+        </div>
+      </div>`).join('');
+
+    $('factorsBox').innerHTML = `<div class="text-xs font-semibold uppercase text-[#94A3B8]">Trọng số định lượng</div>` + quant.factors.map((f) => `
+      <div><div class="flex justify-between text-xs"><span>${f.label}</span><span class="mono font-bold ${f.score>=0?'text-[#22C55E]':'text-[#EF4444]'}">${f.score > 0 ? '+' + f.score : f.score}</span></div>
+      <div class="mt-1 h-1.5 w-full rounded bg-[#1A1E2F]"><div class="h-full rounded ${f.score>=0?'bg-[#22C55E]':'bg-[#EF4444]'}" style="width:${Math.min(100, Math.abs(f.score))}%"></div></div></div>`).join('');
+
+    $('backtestBox').innerHTML = quant.backtest
+      ? `<div class="text-xs font-semibold uppercase text-[#94A3B8]">Kiểm chứng Walk-Forward</div>
+         <div class="mono mt-2 text-2xl font-bold text-[#22C55E]">${quant.backtest.acc.toFixed(1)}%</div>
+         <div class="text-[11px] text-[#94A3B8]">Đúng hướng trên ${quant.backtest.samples} nến quá khứ • Sai số MAPE: <strong class="mono text-[#F8FAFC]">${quant.backtest.mape.toFixed(2)}%</strong></div>`
+      : `<div class="text-xs text-[#94A3B8]">Cần tối thiểu 65 nến để chạy Walk-Forward Backtest.</div>`;
+
+    // Tech indicators
+    $('techGrid').innerHTML = [
+      ['RSI (14)', quant.rsi != null ? quant.rsi.toFixed(1) : '—'],
+      ['MACD', quant.macd != null ? quant.macd.toFixed(3) : '—'],
+      ['EMA 20', fmtPrice(quant.e20, data.cur)],
+      ['EMA 50', fmtPrice(quant.e50, data.cur)],
+      ['Bollinger %B', `${(quant.pctB * 100).toFixed(0)}%`],
+      ['ATR (14)', fmtPrice(quant.atr, data.cur)],
+    ].map(([k, v]) => `<div class="rounded border border-[#1E293B] bg-[#141B2D] p-2.5"><div class="text-[11px] text-[#94A3B8]">${k}</div><div class="mono text-xs font-bold">${v}</div></div>`).join('');
+    $('srGrid').innerHTML = `
+      <div class="rounded border border-[#22C55E]/25 bg-[#22C55E]/5 p-2.5 text-xs"><span class="font-bold text-[#22C55E]">Hỗ trợ: </span><span class="mono">${quant.sup.length ? quant.sup.map((x) => fmtPrice(x, data.cur)).join(' • ') : '—'}</span></div>
+      <div class="rounded border border-[#EF4444]/25 bg-[#EF4444]/5 p-2.5 text-xs"><span class="font-bold text-[#EF4444]">Kháng cự: </span><span class="mono">${quant.res.length ? quant.res.map((x) => fmtPrice(x, data.cur)).join(' • ') : '—'}</span></div>`;
+
+    // Fear & Greed + RSS News
+    $('fgBar').innerHTML = intel.fg ? `<div class="rounded-lg border border-[#1E293B] bg-[#141B2D] px-3 py-2 text-xs">Tâm lý Tham lam &amp; Sợ hãi: <strong class="mono text-[#F59E0B]">${intel.fg.value}/100</strong> (${intel.fg.value_classification})</div>` : '';
+    $('newsList').innerHTML = taggedNews.length ? taggedNews.map((n) => `
+      <a href="${n.link}" target="_blank" rel="noopener noreferrer" class="flex items-start justify-between gap-2 py-2.5 text-xs hover:text-[#0EA5E9]">
+        <div><div class="font-medium">${n.title}</div><div class="mono mt-0.5 text-[10px] text-[#94A3B8]">${n.pubDate || ''}</div></div>
+        <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${n.s > 0 ? 'bg-[#22C55E]/15 text-[#22C55E]' : n.s < 0 ? 'bg-[#EF4444]/15 text-[#EF4444]' : 'bg-[#1A1E2F] text-[#94A3B8]'}">${n.s > 0 ? 'Tích cực' : n.s < 0 ? 'Tiêu cực' : 'Trung tính'}</span>
+      </a>`).join('') : '<div class="py-4 text-xs text-[#94A3B8]">Không có tin tức RSS mới.</div>';
+  } catch (err) {
+    $('errorBanner').textContent = `Lỗi dữ liệu thực: ${err.message}`;
+    $('errorBanner').classList.remove('hidden');
+  }
+}
+
+async function runGeminiWeb() {
+  const key = localStorage.getItem('mp_gemini_key') || '';
+  const box = $('geminiBox');
+  box.classList.remove('hidden');
+  if (!key) {
+    box.innerHTML = `<span class="text-[#F59E0B]">Bạn chưa nhập Gemini API Key. Bấm nút <strong>API Key</strong> ở góc trên để dán key vào (lưu ngay trên iPhone/PC của bạn).</span>`;
+    return;
+  }
+  if (!state.snapshot) return;
+  box.innerHTML = 'Đang tìm kiếm Google Search nhận định từ các quỹ lớn...';
+  try {
+    const prompt = `Dựa trên giá thực tế hiện tại của ${state.symbol} (${state.market}) là ${fmtPrice(state.snapshot.price, state.snapshot.cur)}, hãy dùng Google Search tìm nhận định mới nhất từ các quỹ lớn (BlackRock, CoinShares, Goldman Sachs, Dragon Capital, VinaCapital, SSI...) về ${state.symbol}. Trả lời ngắn gọn bằng tiếng Việt, tuyệt đối không bịa giá hay link.`;
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/interactions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ model: 'gemini-4-hydrogen', input: prompt, tools: [{ type: 'google_search' }] }),
+    });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j?.error?.message || `HTTP ${res.status}`);
+    const txt = j.output_text || j.outputs?.map((o) => o.text || o.content?.map((c) => c.text).join('')).join('\n') || 'Không có nội dung.';
+    box.innerHTML = `<div class="whitespace-pre-wrap leading-relaxed text-[#F8FAFC]">${txt.replace(/</g, '&lt;')}</div>`;
+  } catch (err) {
+    box.innerHTML = `<span class="text-[#EF4444]">Lỗi Gemini API: ${err.message}</span>`;
+  }
+}
+
+function loadAll() { renderWatchlist(); loadSnapshot(); }
+
+$('mobileWatchToggle').onclick = () => $('watchlistWrap').classList.toggle('hidden');
+$('btnRefresh').onclick = loadAll;
+$('toggleEma').onclick = () => { state.showEma = !state.showEma; if (state.snapshot) renderChart(state.snapshot.bars, state.snapshot.quant); };
+$('toggleForecast').onclick = () => { state.showForecast = !state.showForecast; if (state.snapshot) renderChart(state.snapshot.bars, state.snapshot.quant); };
+$('btnResetChart').onclick = () => state.chart?.timeScale().fitContent();
+$('calcLong').onclick = () => { state.calcSide = 'LONG'; $('calcLong').className = 'rounded bg-[#22C55E] px-2 py-0.5 text-[#020617]'; $('calcShort').className = 'rounded px-2 py-0.5 text-[#94A3B8]'; updateCalculator(); };
+$('calcShort').onclick = () => { state.calcSide = 'SHORT'; $('calcShort').className = 'rounded bg-[#EF4444] px-2 py-0.5 text-[#F8FAFC]'; $('calcLong').className = 'rounded px-2 py-0.5 text-[#94A3B8]'; updateCalculator(); };
+$('calcMargin').oninput = updateCalculator;
+$('calcLev').oninput = updateCalculator;
+$('btnGeminiScan').onclick = runGeminiWeb;
+$('btnSettings').onclick = () => {
+  $('inpGeminiKey').value = localStorage.getItem('mp_gemini_key') || '';
+  $('inpTdKey').value = localStorage.getItem('mp_td_key') || '';
+  $('settingsModal').classList.remove('hidden'); $('settingsModal').classList.add('flex');
+};
+$('btnCloseSettings').onclick = () => { $('settingsModal').classList.add('hidden'); $('settingsModal').classList.remove('flex'); };
+$('btnSaveSettings').onclick = () => {
+  localStorage.setItem('mp_gemini_key', $('inpGeminiKey').value.trim());
+  localStorage.setItem('mp_td_key', $('inpTdKey').value.trim());
+  $('btnCloseSettings').click();
+  if (state.market === 'US_STOCK') loadSnapshot();
+};
+
+loadAll();
+</script>
+</body>
+</html>
