@@ -44,6 +44,7 @@ jobs:
             -fobjc-arc \
             -O2 \
             -framework Foundation \
+            -framework CoreGraphics \
             -framework UIKit \
             -framework WebKit \
             -Wl,-platform_version,ios,15.0,16.5 \
