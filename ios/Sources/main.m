@@ -26,6 +26,7 @@
     self.webView.opaque = NO;
     self.webView.backgroundColor = darkBg;
     self.webView.scrollView.backgroundColor = darkBg;
+    self.webView.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     self.webView.allowsBackForwardNavigationGestures = YES;
     self.webView.navigationDelegate = self;
     self.webView.UIDelegate = self;
@@ -36,9 +37,8 @@
     self.webView.scrollView.refreshControl = refresh;
 
     [self.view addSubview:self.webView];
-    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [self.webView.topAnchor constraintEqualToAnchor:safe.topAnchor],
+        [self.webView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
         [self.webView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.webView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [self.webView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
