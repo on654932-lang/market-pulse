@@ -18,7 +18,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
   <style>
-    :root { --bg: #020617; --card: #0e1223; --elev: #141b2d; --muted: #1a1e2f; --bdr: #1e293b; }
+    :root { --bg: #020617; --card: #0e1223; --elev: #141b2d; --muted: #1a1e2f; }
     html, body {
       background: var(--bg); color: #f8fafc;
       font-family: "Be Vietnam Pro", system-ui, sans-serif;
@@ -43,19 +43,22 @@
       <div class="flex items-center gap-2">
         <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-[#334155] bg-[#0E1223] font-mono text-sm font-bold text-[#0EA5E9]">MP</span>
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
             <span class="text-sm font-bold">MarketPulse</span>
-            <span class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#22C55E]">100% Dữ liệu thực</span>
+            <span class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#22C55E]">Dữ liệu thực 100%</span>
           </div>
-          <p class="hidden text-[11px] text-[#94A3B8] sm:block">Crypto • Futures • Chứng khoán VN &amp; Mỹ • Quỹ lớn</p>
+          <p class="hidden text-[11px] text-[#94A3B8] sm:block">Miễn phí • Tự động • Dễ hiểu cho người mới</p>
         </div>
       </div>
 
       <nav id="marketTabs" class="order-3 grid w-full grid-cols-4 gap-1 rounded-lg border border-[#1E293B] bg-[#0E1223] p-1 sm:order-none sm:flex sm:w-auto"></nav>
 
-      <div class="flex items-center gap-1.5">
-        <button id="btnRefresh" type="button" class="min-h-9 rounded-lg border border-[#334155] bg-[#0E1223] px-2.5 py-1 text-xs font-semibold text-[#CBD5E1] hover:border-[#0EA5E9]">Làm mới</button>
-        <button id="btnSettings" type="button" class="min-h-9 rounded-lg border border-[#334155] bg-[#0E1223] px-2.5 py-1 text-xs font-semibold text-[#CBD5E1] hover:border-[#0EA5E9]">API Key</button>
+      <div class="flex w-full items-center gap-1.5 sm:w-auto">
+        <div id="searchWrap" class="relative flex-1 sm:w-64 sm:flex-none">
+          <input id="searchInput" type="search" autocomplete="off" placeholder="Tìm BTC, PEPE, VCB, FPT, NVDA..." class="w-full rounded-lg border border-[#334155] bg-[#0E1223] px-3 py-1.5 text-xs text-[#F8FAFC] placeholder-[#94A3B8] focus:border-[#0EA5E9] focus:outline-none" />
+          <div id="searchDropdown" class="absolute left-0 right-0 mt-1.5 hidden max-h-80 overflow-y-auto rounded-lg border border-[#334155] bg-[#0E1223] p-1 shadow-2xl"></div>
+        </div>
+        <button id="btnRefresh" type="button" class="min-h-9 shrink-0 rounded-lg border border-[#334155] bg-[#0E1223] px-2.5 py-1 text-xs font-semibold text-[#CBD5E1] hover:border-[#0EA5E9]">Cập nhật</button>
       </div>
     </div>
   </header>
@@ -105,14 +108,23 @@
         <div id="hdrStats" class="mt-3 grid grid-cols-2 gap-3 border-t border-[#1E293B] pt-3 sm:grid-cols-4"></div>
       </div>
 
+      <!-- Beginner-Friendly Summary Card -->
+      <div id="beginnerCard" class="rounded-xl border border-[#0EA5E9]/40 bg-[#0EA5E9]/5 p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-[#0EA5E9] sm:text-base">Giải thích dễ hiểu (Dành cho người mới)</h2>
+          <span id="beginnerVerdict" class="rounded px-2.5 py-0.5 text-xs font-bold">—</span>
+        </div>
+        <ul id="beginnerPoints" class="mt-2 space-y-1.5 text-xs leading-relaxed text-[#E2E8F0] sm:text-sm"></ul>
+      </div>
+
       <!-- Chart -->
       <div class="rounded-xl border border-[#1E293B] bg-[#0E1223] p-3">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex gap-2">
-            <button id="toggleEma" type="button" class="rounded border border-[#0EA5E9]/50 bg-[#0EA5E9]/15 px-2 py-1 text-[11px] font-medium text-[#0EA5E9]">EMA 20/50</button>
-            <button id="toggleForecast" type="button" class="rounded border border-[#F59E0B]/50 bg-[#F59E0B]/15 px-2 py-1 text-[11px] font-medium text-[#F59E0B]">Quỹ đạo Dự báo</button>
+            <button id="toggleEma" type="button" class="rounded border border-[#0EA5E9]/50 bg-[#0EA5E9]/15 px-2 py-1 text-[11px] font-medium text-[#0EA5E9]">Đường xu hướng (EMA)</button>
+            <button id="toggleForecast" type="button" class="rounded border border-[#F59E0B]/50 bg-[#F59E0B]/15 px-2 py-1 text-[11px] font-medium text-[#F59E0B]">Đường Dự báo</button>
           </div>
-          <button id="btnResetChart" type="button" class="rounded border border-[#334155] px-2 py-1 text-[11px] text-[#CBD5E1]">Đặt lại khung</button>
+          <button id="btnResetChart" type="button" class="rounded border border-[#334155] px-2 py-1 text-[11px] text-[#CBD5E1]">Xem toàn bộ</button>
         </div>
         <div id="chartBox" class="w-full overflow-hidden rounded-lg"></div>
       </div>
@@ -121,8 +133,8 @@
       <div id="futuresSection" class="hidden rounded-xl border border-[#F59E0B]/30 bg-[#0E1223] p-3 sm:p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5">
           <div>
-            <h2 class="text-sm font-bold text-[#F8FAFC] sm:text-base">Phân tích Futures &amp; Quản trị Đòn bẩy</h2>
-            <p class="text-[11px] text-[#94A3B8]">Mark/Index, Funding Rate, Open Interest, Vị thế Cá voi (Top Trader L/S) &amp; Thanh lý</p>
+            <h2 class="text-sm font-bold text-[#F8FAFC] sm:text-base">Dự đoán Futures (Hợp đồng tương lai / Đòn bẩy)</h2>
+            <p class="text-[11px] text-[#94A3B8]">Đánh giá phe Mua (Long) hay phe Bán (Short) đang chiếm ưu thế và mức giá rủi ro cháy tài khoản.</p>
           </div>
           <span id="futBiasBadge" class="rounded px-2.5 py-1 text-xs font-bold">—</span>
         </div>
@@ -131,19 +143,19 @@
           <div id="futPlanBox" class="rounded-lg border border-[#1E293B] bg-[#020617]/70 p-3"></div>
           <div class="rounded-lg border border-[#1E293B] bg-[#020617]/70 p-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase text-[#94A3B8]">Máy tính Đòn bẩy &amp; Thanh lý</span>
+              <span class="text-xs font-semibold uppercase text-[#94A3B8]">Tính thử Đòn bẩy &amp; Mức cháy lệnh</span>
               <div class="flex rounded border border-[#334155] p-0.5 text-[11px] font-bold">
-                <button id="calcLong" type="button" class="rounded bg-[#22C55E] px-2 py-0.5 text-[#020617]">LONG</button>
-                <button id="calcShort" type="button" class="rounded px-2 py-0.5 text-[#94A3B8]">SHORT</button>
+                <button id="calcLong" type="button" class="rounded bg-[#22C55E] px-2 py-0.5 text-[#020617]">MUA (LONG)</button>
+                <button id="calcShort" type="button" class="rounded px-2 py-0.5 text-[#94A3B8]">BÁN (SHORT)</button>
               </div>
             </div>
             <div class="mt-2.5 grid grid-cols-2 gap-2.5">
               <div>
-                <label class="text-[11px] text-[#94A3B8]">Vốn ký quỹ</label>
+                <label class="text-[11px] text-[#94A3B8]">Số tiền bỏ vào</label>
                 <input id="calcMargin" type="number" value="1000" min="1" class="mono mt-1 w-full rounded border border-[#334155] bg-[#141B2D] px-2.5 py-1.5 text-xs text-[#F8FAFC]" />
               </div>
               <div>
-                <label class="flex justify-between text-[11px] text-[#94A3B8]"><span>Đòn bẩy</span><span id="calcLevVal" class="mono font-bold text-[#F59E0B]">10x</span></label>
+                <label class="flex justify-between text-[11px] text-[#94A3B8]"><span>Đòn bẩy (Nhân vốn)</span><span id="calcLevVal" class="mono font-bold text-[#F59E0B]">10x</span></label>
                 <input id="calcLev" type="range" min="1" max="50" value="10" class="mt-2.5 w-full accent-[#0EA5E9]" />
               </div>
             </div>
@@ -156,7 +168,7 @@
       <div class="rounded-xl border border-[#1E293B] bg-[#0E1223] p-3 sm:p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5">
           <div>
-            <h2 class="text-sm font-bold sm:text-base">Dự báo định lượng đa khung &amp; Walk-Forward Backtest</h2>
+            <h2 class="text-sm font-bold sm:text-base">Dự báo giá tương lai &amp; Độ chính xác lịch sử</h2>
             <p id="quantVolNote" class="text-[11px] text-[#94A3B8]">—</p>
           </div>
           <span id="quantStanceBadge" class="rounded px-2.5 py-1 text-xs font-bold">—</span>
@@ -170,48 +182,23 @@
 
       <!-- Technical Indicators -->
       <div class="rounded-xl border border-[#1E293B] bg-[#0E1223] p-3 sm:p-4">
-        <h2 class="text-sm font-bold">Chỉ báo Kỹ thuật &amp; Vùng Hỗ trợ / Kháng cự</h2>
+        <h2 class="text-sm font-bold">Các chỉ số sức khỏe giá (Có giải thích)</h2>
         <div id="techGrid" class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"></div>
         <div id="srGrid" class="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
       </div>
 
       <!-- Institutional Intel & News -->
       <div class="rounded-xl border border-[#1E293B] bg-[#0E1223] p-3 sm:p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5">
-          <div>
-            <h2 class="text-sm font-bold sm:text-base">Quỹ đầu tư lớn, Tâm lý thị trường &amp; Tin tức RSS</h2>
-            <p class="text-[11px] text-[#94A3B8]">Fear &amp; Greed, RSS chính thống &amp; Quét Web Quỹ lớn (Gemini Google Search)</p>
-          </div>
-          <button id="btnGeminiScan" type="button" class="min-h-9 rounded-lg bg-[#0EA5E9] px-3 py-1.5 text-xs font-bold text-[#020617] hover:bg-[#38BDF8]">Quét nhận định Quỹ lớn</button>
+        <div class="border-b border-[#1E293B] pb-2.5">
+          <h2 class="text-sm font-bold sm:text-base">Quỹ đầu tư lớn (SEC 13F), Tâm lý thị trường &amp; Tin tức</h2>
+          <p class="text-[11px] text-[#94A3B8]">Tự động tổng hợp hồ sơ các quỹ lớn nhất thế giới, chỉ số Tham lam/Sợ hãi và tin tức chính thống</p>
         </div>
         <div id="fgBar" class="mt-3"></div>
-        <div id="geminiBox" class="mt-3 hidden rounded-lg border border-[#1E293B] bg-[#020617]/70 p-3 text-xs"></div>
+        <div id="secFundsBox" class="mt-3"></div>
         <div id="newsList" class="mt-3 divide-y divide-[#1E293B]"></div>
       </div>
     </section>
   </main>
-
-  <!-- API Key Modal -->
-  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
-    <div class="w-full max-w-md rounded-xl border border-[#334155] bg-[#0E1223] p-4">
-      <h3 class="text-sm font-bold">Cấu hình API Key (Lưu trên máy bạn)</h3>
-      <p class="mt-1 text-xs text-[#94A3B8]">Key chỉ lưu trong trình duyệt của bạn (localStorage), không gửi đi đâu khác ngoài Google/TwelveData.</p>
-      <div class="mt-3 space-y-3">
-        <div>
-          <label class="text-xs text-[#CBD5E1]">Gemini API Key (Quét web Quỹ lớn)</label>
-          <input id="inpGeminiKey" type="password" placeholder="AIza..." class="mono mt-1 w-full rounded border border-[#334155] bg-[#141B2D] px-2.5 py-2 text-xs" />
-        </div>
-        <div>
-          <label class="text-xs text-[#CBD5E1]">Twelve Data API Key (Mở khóa Chứng khoán Mỹ miễn phí)</label>
-          <input id="inpTdKey" type="password" placeholder="Đăng ký miễn phí tại twelvedata.com" class="mono mt-1 w-full rounded border border-[#334155] bg-[#141B2D] px-2.5 py-2 text-xs" />
-        </div>
-      </div>
-      <div class="mt-4 flex justify-end gap-2">
-        <button id="btnCloseSettings" type="button" class="rounded-lg border border-[#334155] px-3 py-1.5 text-xs">Đóng</button>
-        <button id="btnSaveSettings" type="button" class="rounded-lg bg-[#0EA5E9] px-3 py-1.5 text-xs font-bold text-[#020617]">Lưu cấu hình</button>
-      </div>
-    </div>
-  </div>
 
 <script>
 const WATCHLISTS = {
@@ -221,8 +208,8 @@ const WATCHLISTS = {
     { symbol: 'SOLUSDT', name: 'Solana', cur: 'USDT' },
     { symbol: 'BNBUSDT', name: 'BNB', cur: 'USDT' },
     { symbol: 'XRPUSDT', name: 'XRP', cur: 'USDT' },
+    { symbol: 'DOGEUSDT', name: 'Dogecoin', cur: 'USDT' },
     { symbol: 'LINKUSDT', name: 'Chainlink', cur: 'USDT' },
-    { symbol: 'AVAXUSDT', name: 'Avalanche', cur: 'USDT' },
     { symbol: 'TONUSDT', name: 'Toncoin', cur: 'USDT' },
   ],
   CRYPTO_FUTURES: [
@@ -241,24 +228,34 @@ const WATCHLISTS = {
     { symbol: 'HPG', name: 'Hòa Phát', cur: 'VND' },
     { symbol: 'TCB', name: 'Techcombank', cur: 'VND' },
     { symbol: 'MBB', name: 'MB Bank', cur: 'VND' },
+    { symbol: 'VPB', name: 'VPBank', cur: 'VND' },
+    { symbol: 'STB', name: 'Sacombank', cur: 'VND' },
     { symbol: 'MWG', name: 'Thế Giới Di Động', cur: 'VND' },
     { symbol: 'SSI', name: 'Chứng khoán SSI', cur: 'VND' },
     { symbol: 'VNM', name: 'Vinamilk', cur: 'VND' },
-    { symbol: 'VNINDEX', name: 'VN-Index', cur: 'PTS' },
+    { symbol: 'VHM', name: 'Vinhomes', cur: 'VND' },
+    { symbol: 'VIC', name: 'Vingroup', cur: 'VND' },
+    { symbol: 'VNINDEX', name: 'Chỉ số VN-Index', cur: 'PTS' },
     { symbol: 'VN30F1M', name: 'Phái sinh VN30F1M', cur: 'PTS', fut: true },
   ],
   US_STOCK: [
     { symbol: 'NVDA', name: 'NVIDIA Corp.', cur: 'USD' },
     { symbol: 'AAPL', name: 'Apple Inc.', cur: 'USD' },
     { symbol: 'MSFT', name: 'Microsoft', cur: 'USD' },
+    { symbol: 'GOOGL', name: 'Alphabet (Google)', cur: 'USD' },
+    { symbol: 'AMZN', name: 'Amazon', cur: 'USD' },
+    { symbol: 'META', name: 'Meta (Facebook)', cur: 'USD' },
     { symbol: 'TSLA', name: 'Tesla Inc.', cur: 'USD' },
     { symbol: 'SPY', name: 'S&P 500 ETF', cur: 'USD' },
     { symbol: 'QQQ', name: 'Nasdaq 100 ETF', cur: 'USD' },
+    { symbol: 'ES=F', name: 'HĐTL S&P 500', cur: 'USD', fut: true },
+    { symbol: 'NQ=F', name: 'HĐTL Nasdaq 100', cur: 'USD', fut: true },
+    { symbol: 'GC=F', name: 'HĐTL Vàng Thế giới', cur: 'USD', fut: true },
   ]
 };
 
 const MARKET_NAMES = {
-  CRYPTO_SPOT: 'Spot', CRYPTO_FUTURES: 'Futures', VN_STOCK: 'CK VN', US_STOCK: 'CK Mỹ'
+  CRYPTO_SPOT: 'Crypto', CRYPTO_FUTURES: 'Futures', VN_STOCK: 'CK VN', US_STOCK: 'CK Mỹ'
 };
 
 const state = {
@@ -269,6 +266,8 @@ const state = {
   showForecast: true,
   calcSide: 'LONG',
   snapshot: null,
+  usCache: null,
+  cryptoDir: [],
   ws: null,
   chart: null,
 };
@@ -277,7 +276,7 @@ const $ = (id) => document.getElementById(id);
 const fmtPrice = (v, cur) => {
   if (v == null || !Number.isFinite(v)) return '—';
   if (cur === 'VND') return `${Math.round(v).toLocaleString('vi-VN')} ₫`;
-  if (cur === 'PTS') return `${v.toLocaleString('en-US', { maximumFractionDigits: 2 })} đ`;
+  if (cur === 'PTS') return `${v.toLocaleString('en-US', { maximumFractionDigits: 2 })} điểm`;
   const d = Math.abs(v) < 0.01 ? 6 : Math.abs(v) < 1 ? 4 : Math.abs(v) < 20 ? 3 : 2;
   return '$' + v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 };
@@ -295,6 +294,25 @@ async function getJson(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
+}
+
+async function ensureUsCache() {
+  if (state.usCache) return state.usCache;
+  try {
+    state.usCache = await getJson('./data/us-stocks.json');
+  } catch {
+    state.usCache = { stocks: {}, sec13f: [] };
+  }
+  return state.usCache;
+}
+
+async function ensureCryptoDir() {
+  if (state.cryptoDir.length) return state.cryptoDir;
+  try {
+    const arr = await getJson('https://api.binance.com/api/v3/ticker/price');
+    state.cryptoDir = arr.filter((x) => x.symbol.endsWith('USDT')).map((x) => x.symbol);
+  } catch {}
+  return state.cryptoDir;
 }
 
 // --- Quant Math ---
@@ -400,12 +418,9 @@ function analyzeBars(bars, fm, newsAvg = 0) {
     return {
       label: c.label, h: c.h, base, bull: base * Math.exp(sp), bear: base * Math.exp(-sp),
       basePct: ((base - last) / last) * 100,
-      bullPct: ((base * Math.exp(sp) - last) / last) * 100,
-      bearPct: ((base * Math.exp(-sp) - last) / last) * 100,
     };
   });
 
-  // Walk-forward backtest
   let hits = 0, samples = 0, mape = 0;
   if (bars.length >= 65) {
     const maxI = bars.length - 6;
@@ -415,9 +430,7 @@ function analyzeBars(bars, fm, newsAvg = 0) {
       const se20 = calcEMA(sub, 20)[i], se50 = calcEMA(sub, 50)[i];
       const srsi = calcRSI(sub, 14)[i];
       const sc = (sub[i] > se20 ? 35 : -35) + (se20 > se50 ? 35 : -35) + (srsi > 52 ? 20 : -20);
-      const predDir = sc >= 0 ? 1 : -1;
-      const actDir = closes[i + 5] >= closes[i] ? 1 : -1;
-      if (predDir === actDir) hits++;
+      if ((sc >= 0 ? 1 : -1) === (closes[i + 5] >= closes[i] ? 1 : -1)) hits++;
       const sSig = calcVol(sub, 25);
       const pPrice = sub[i] * Math.exp((sc / 100) * 0.22 * sSig * 5);
       mape += Math.abs(pPrice - closes[i + 5]) / closes[i + 5] * 100;
@@ -425,7 +438,6 @@ function analyzeBars(bars, fm, newsAvg = 0) {
     }
   }
 
-  // Swing S/R
   const rec = bars.slice(-80), sup = [], res = [];
   for (let i = 2; i < rec.length - 2; i++) {
     if (rec[i].low <= rec[i - 1].low && rec[i].low <= rec[i + 1].low && rec[i].low < last) sup.push(rec[i].low);
@@ -433,7 +445,7 @@ function analyzeBars(bars, fm, newsAvg = 0) {
   }
 
   return {
-    score, sigma, rsi, macd, macdSig, e20: e20[n], e50: e50[n], pctB, bbLo, bbUp, atr,
+    score, sigma, rsi, macd, macdSig, e20: e20[n], e50: e50[n], pctB, atr,
     e20Series: bars.map((b, i) => e20[i] != null ? { time: b.time, value: e20[i] } : null).filter(Boolean),
     e50Series: bars.map((b, i) => e50[i] != null ? { time: b.time, value: e50[i] } : null).filter(Boolean),
     horizons,
@@ -453,16 +465,16 @@ function analyzeBars(bars, fm, newsAvg = 0) {
     sup: [...new Set(sup.sort((a, b) => b - a))].slice(0, 3),
     res: [...new Set(res.sort((a, b) => a - b))].slice(0, 3),
     factors: [
-      { label: 'Xu hướng (EMA)', score: Math.max(-100, Math.min(100, trend)) },
-      { label: 'Động lượng (RSI/MACD)', score: Math.max(-100, Math.min(100, mom)) },
-      { label: 'Biên độ (Bollinger)', score: vola },
-      ...(fm ? [{ label: 'Phái sinh & Cá voi', score: deriv }] : []),
-      { label: 'Tâm lý Tin tức', score: sent },
+      { label: 'Xu hướng giá (Đang tăng hay giảm)', score: Math.max(-100, Math.min(100, trend)) },
+      { label: 'Sức mạnh mua/bán (RSI & MACD)', score: Math.max(-100, Math.min(100, mom)) },
+      { label: 'Độ co giãn giá (Bollinger)', score: vola },
+      ...(fm ? [{ label: 'Dòng tiền Cá voi & Phái sinh', score: deriv }] : []),
+      { label: 'Tâm lý tin tức thị trường', score: sent },
     ],
   };
 }
 
-// --- Fetchers (100% Real Browser-CORS APIs) ---
+// --- Fetchers (100% Free & Automatic) ---
 async function fetchCrypto(isFut, sym, iv) {
   const host = isFut ? 'https://fapi.binance.com' : 'https://api.binance.com';
   const kPath = isFut ? `/fapi/v1/klines?symbol=${sym}&interval=${iv}&limit=180` : `/api/v3/klines?symbol=${sym}&interval=${iv}&limit=180`;
@@ -497,7 +509,6 @@ async function fetchCrypto(isFut, sym, iv) {
     mark: +(prem?.markPrice || price),
     index: +(prem?.indexPrice || price),
     funding: prem?.lastFundingRate != null ? +prem.lastFundingRate : null,
-    nextFunding: prem?.nextFundingTime ? +prem.nextFundingTime : null,
     oiNotional: oi?.openInterest ? (+oi.openInterest * +(prem?.markPrice || price)) : null,
     topLS: topLs?.length ? +topLs[topLs.length - 1].longShortRatio : null,
     retailLS: retLs?.length ? +retLs[retLs.length - 1].longShortRatio : null,
@@ -515,7 +526,7 @@ async function fetchVnStock(sym, iv) {
   const [res, days] = resMap[iv] || ['D', 260];
   const to = Math.floor(Date.now() / 1000), from = to - days * 86400;
   const j = await getJson(`https://dchart-api.vndirect.com.vn/dchart/history?resolution=${res}&symbol=${encodeURIComponent(sym)}&from=${from}&to=${to}`);
-  if (!j?.t?.length) throw new Error(`VNDirect không có dữ liệu cho ${sym}`);
+  if (!j?.t?.length) throw new Error(`Không tìm thấy mã ${sym} trên sàn Việt Nam`);
   const isStock = sym !== 'VNINDEX' && !sym.startsWith('VN30F');
   const map = new Map();
   for (let i = 0; i < j.t.length; i++) {
@@ -525,34 +536,26 @@ async function fetchVnStock(sym, iv) {
   }
   const bars = [...map.values()].sort((a, b) => a.time - b.time);
   const last = bars[bars.length - 1], prev = bars[bars.length - 2] || last;
-  const cur = isStock ? 'VND' : 'PTS';
   return {
     price: last.close, changePct: prev.close ? ((last.close - prev.close) / prev.close) * 100 : 0,
-    high: last.high, low: last.low, vol: last.volume, exchange: 'VNDirect (HOSE/HNX)', cur, bars,
-    sources: [{ name: 'VNDirect Real-time', price: last.close }], fm: null,
+    high: last.high, low: last.low, vol: last.volume, exchange: 'VNDirect (HOSE/HNX)', cur: isStock ? 'VND' : 'PTS',
+    bars, sources: [{ name: 'VNDirect', price: last.close }], fm: null,
   };
 }
 
-async function fetchUsStock(sym, iv) {
-  const key = localStorage.getItem('mp_td_key') || '';
-  if (!key) throw new Error('Để xem Chứng khoán Mỹ trực tiếp trên GitHub Pages, bấm nút "API Key" ở góc trên và dán khóa miễn phí từ twelvedata.com.');
-  const ivMap = { '15m': '15min', '1h': '1h', '4h': '4h', '1d': '1day', '1wk': '1week' };
-  const j = await getJson(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(sym)}&interval=${ivMap[iv] || '1day'}&outputsize=150&apikey=${encodeURIComponent(key)}`);
-  if (j.status === 'error' || !j.values?.length) throw new Error(j.message || `Không có dữ liệu ${sym}`);
-  const bars = j.values.map((v) => ({
-    time: Math.floor(new Date(v.datetime).getTime() / 1000),
-    open: +v.open, high: +v.high, low: +v.low, close: +v.close, volume: +v.volume || 0,
-  })).sort((a, b) => a.time - b.time);
-  const last = bars[bars.length - 1], prev = bars[bars.length - 2] || last;
+async function fetchUsStock(sym) {
+  const us = await ensureUsCache();
+  const item = us.stocks?.[sym];
+  if (!item || !item.bars?.length) throw new Error(`Mã ${sym} chưa có trong danh sách tự động. Hãy chọn NVDA, AAPL, MSFT, TSLA, SPY, QQQ, ES=F, NQ=F, GC=F.`);
   return {
-    price: last.close, changePct: prev.close ? ((last.close - prev.close) / prev.close) * 100 : 0,
-    high: last.high, low: last.low, vol: last.volume, exchange: 'Twelve Data (US)', cur: 'USD', bars,
-    sources: [{ name: 'Twelve Data', price: last.close }], fm: null,
+    price: item.price, changePct: item.changePct, high: item.high, low: item.low, vol: item.vol,
+    exchange: `${item.exchange} (Cập nhật tự động)`, cur: 'USD', bars: item.bars,
+    sources: [{ name: 'Yahoo Finance (Auto)', price: item.price }], fm: null,
   };
 }
 
 async function fetchIntel(market, symbol) {
-  const [fgRes, newsRes] = await Promise.allSettled([
+  const [fgRes, newsRes, us] = await Promise.allSettled([
     getJson('https://api.alternative.me/fng/?limit=7'),
     (async () => {
       const rss = market === 'VN_STOCK'
@@ -563,11 +566,85 @@ async function fetchIntel(market, symbol) {
       const j = await getJson(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rss)}`);
       return (j.items || []).slice(0, 10);
     })(),
+    ensureUsCache(),
   ]);
   return {
     fg: fgRes.status === 'fulfilled' ? fgRes.value?.data?.[0] : null,
     news: newsRes.status === 'fulfilled' ? newsRes.value : [],
+    sec13f: us.status === 'fulfilled' ? (us.value.sec13f || []) : [],
   };
+}
+
+// --- Search Bar ---
+async function handleSearch(q) {
+  const drop = $('searchDropdown');
+  const raw = q.trim().toUpperCase();
+  if (!raw) { drop.classList.add('hidden'); return; }
+
+  const hits = [];
+  // 1. VN Stocks
+  WATCHLISTS.VN_STOCK.forEach((x) => {
+    if (x.symbol.includes(raw) || x.name.toUpperCase().includes(raw)) hits.push({ ...x, market: 'VN_STOCK' });
+  });
+  if (/^[A-Z0-9]{3}$/.test(raw) && !hits.some((h) => h.symbol === raw && h.market === 'VN_STOCK')) {
+    hits.push({ symbol: raw, name: `Tra cứu mã sàn VN: ${raw}`, market: 'VN_STOCK', cur: 'VND' });
+  }
+  // 2. US Stocks
+  WATCHLISTS.US_STOCK.forEach((x) => {
+    if (x.symbol.includes(raw) || x.name.toUpperCase().includes(raw)) hits.push({ ...x, market: 'US_STOCK' });
+  });
+  // 3. Crypto (full Binance directory)
+  const dir = await ensureCryptoDir();
+  const matchedCrypto = dir.filter((s) => s.includes(raw)).slice(0, 8);
+  matchedCrypto.forEach((sym) => {
+    hits.push({ symbol: sym, name: `${sym.replace('USDT', '')} / USDT (Spot)`, market: 'CRYPTO_SPOT', cur: 'USDT' });
+    hits.push({ symbol: sym, name: `${sym.replace('USDT', '')} Futures`, market: 'CRYPTO_FUTURES', cur: 'USDT', fut: true });
+  });
+
+  drop.innerHTML = hits.length ? hits.slice(0, 14).map((h) => `
+    <button type="button" data-m="${h.market}" data-s="${h.symbol}" class="flex min-h-11 w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#1A1E2F]">
+      <div><div class="mono font-bold text-[#F8FAFC]">${h.symbol}</div><div class="text-[11px] text-[#94A3B8]">${h.name}</div></div>
+      <span class="rounded border border-[#334155] bg-[#141B2D] px-1.5 py-0.5 text-[10px]">${MARKET_NAMES[h.market]}</span>
+    </button>`).join('') : `<div class="p-3 text-xs text-[#94A3B8]">Không tìm thấy mã phù hợp</div>`;
+
+  drop.classList.remove('hidden');
+  drop.querySelectorAll('button').forEach((b) => {
+    b.onclick = () => {
+      state.market = b.dataset.m;
+      state.symbol = b.dataset.s;
+      state.interval = state.market === 'CRYPTO_FUTURES' ? '1h' : '1d';
+      $('searchInput').value = '';
+      drop.classList.add('hidden');
+      loadAll();
+    };
+  });
+}
+
+// --- Beginner-Friendly Renderer ---
+function renderBeginnerGuide(data, quant) {
+  const verdict = quant.score >= 25 ? 'TÍN HIỆU TÍCH CỰC (TĂNG)' : quant.score <= -25 ? 'CẢNH BÁO GIẢM GIÁ' : 'ĐANG ĐI NGANG / CHỜ ĐỢI';
+  const cls = quant.score >= 25 ? 'bg-[#22C55E]/20 text-[#22C55E]' : quant.score <= -25 ? 'bg-[#EF4444]/20 text-[#EF4444]' : 'bg-[#1A1E2F] text-[#CBD5E1]';
+  $('beginnerVerdict').textContent = verdict;
+  $('beginnerVerdict').className = `rounded px-2.5 py-0.5 text-xs font-bold ${cls}`;
+
+  const trendText = quant.score >= 18
+    ? 'Giá đang nằm trên các đường trung bình gần đây — phe Mua đang chiếm ưu thế.'
+    : quant.score <= -18
+      ? 'Giá đang yếu hơn trung bình gần đây — phe Bán đang gây áp lực.'
+      : 'Giá đang giằng co cân bằng giữa người mua và người bán, chưa rõ xu hướng lớn.';
+
+  const rsiText = quant.rsi == null ? 'Chưa đủ dữ liệu đo độ nóng.'
+    : quant.rsi >= 70 ? `Chỉ số sức nóng RSI = ${quant.rsi.toFixed(0)} (Quá nóng): Giá đã tăng khá nhanh, dễ có nhịp giảm nhẹ để nghỉ.`
+    : quant.rsi <= 30 ? `Chỉ số sức nóng RSI = ${quant.rsi.toFixed(0)} (Quá rẻ): Giá đã giảm mạnh, có thể sắp có nhịp bật tăng lại.`
+    : `Chỉ số sức nóng RSI = ${quant.rsi.toFixed(0)} (Bình thường): Giá chưa bị quá nóng hay quá bán.`;
+
+  const hMid = quant.horizons[1] || quant.horizons[0];
+  const forecastText = `Dự kiến trong <strong>${hMid.label}</strong>, giá có khả năng quanh mức <strong class="mono text-[#F59E0B]">${fmtPrice(hMid.base, data.cur)}</strong> (nếu xấu có thể về ${fmtPrice(hMid.bear, data.cur)}, nếu thuận lợi có thể lên ${fmtPrice(hMid.bull, data.cur)}).`;
+
+  $('beginnerPoints').innerHTML = `
+    <li>• <strong>Tình hình hiện tại:</strong> ${trendText}</li>
+    <li>• <strong>Mức độ rủi ro:</strong> ${rsiText}</li>
+    <li>• <strong>Ước tính sắp tới:</strong> ${forecastText}</li>`;
 }
 
 // --- Renderers ---
@@ -606,6 +683,9 @@ async function renderWatchlist() {
       const arr = await getJson(host);
       arr.forEach((t) => { quotes[t.symbol] = { price: +t.lastPrice, pct: +t.priceChangePercent }; });
     } catch {}
+  } else if (state.market === 'US_STOCK') {
+    const us = await ensureUsCache();
+    Object.values(us.stocks || {}).forEach((s) => { quotes[s.symbol] = { price: s.price, pct: s.changePct }; });
   }
   $('watchlistBody').innerHTML = list.map((it) => {
     const q = quotes[it.symbol];
@@ -638,8 +718,7 @@ function renderChart(bars, quant) {
     rightPriceScale: { borderColor: '#334155' },
   });
   state.chart = chart;
-  const candles = chart.addCandlestickSeries({ upColor: '#22C55E', downColor: '#EF4444', borderUpColor: '#22C55E', borderDownColor: '#EF4444', wickUpColor: '#22C55E', wickDownColor: '#EF4444' });
-  candles.setData(bars);
+  chart.addCandlestickSeries({ upColor: '#22C55E', downColor: '#EF4444', borderUpColor: '#22C55E', borderDownColor: '#EF4444', wickUpColor: '#22C55E', wickDownColor: '#EF4444' }).setData(bars);
   if (state.showEma) {
     chart.addLineSeries({ color: '#0EA5E9', lineWidth: 1 }).setData(quant.e20Series);
     chart.addLineSeries({ color: '#A78BFA', lineWidth: 1 }).setData(quant.e50Series);
@@ -663,10 +742,10 @@ function updateCalculator() {
   const liq = state.calcSide === 'LONG' ? p * (1 - 1 / lev + 0.005) : p * (1 + 1 / lev - 0.005);
   const slDist = (1.5 * s.quant.atr) / p;
   $('calcOut').innerHTML = `
-    <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Quy mô vị thế</div><div class="font-bold">${fmtCompact(notional)}</div></div>
-    <div class="rounded border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-2"><div class="text-[10px] text-[#F59E0B]">Giá thanh lý</div><div class="font-bold text-[#F59E0B]">${fmtPrice(liq, s.cur)}</div></div>
-    <div class="rounded border border-[#EF4444]/30 bg-[#EF4444]/10 p-2"><div class="text-[10px] text-[#EF4444]">Lỗ tại SL (1.5xATR)</div><div class="font-bold text-[#EF4444]">-${fmtCompact(notional * slDist)}</div></div>
-    <div class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 p-2"><div class="text-[10px] text-[#22C55E]">Lãi TP2 (3xATR)</div><div class="font-bold text-[#22C55E]">+${fmtCompact(notional * slDist * 2)}</div></div>`;
+    <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Tổng tiền đánh</div><div class="font-bold">${fmtCompact(notional)}</div></div>
+    <div class="rounded border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-2"><div class="text-[10px] text-[#F59E0B]">Giá cháy lệnh (Thanh lý)</div><div class="font-bold text-[#F59E0B]">${fmtPrice(liq, s.cur)}</div></div>
+    <div class="rounded border border-[#EF4444]/30 bg-[#EF4444]/10 p-2"><div class="text-[10px] text-[#EF4444]">Lỗ tối đa nếu cắt lỗ</div><div class="font-bold text-[#EF4444]">-${fmtCompact(notional * slDist)}</div></div>
+    <div class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 p-2"><div class="text-[10px] text-[#22C55E]">Lãi nếu đạt mục tiêu 2</div><div class="font-bold text-[#22C55E]">+${fmtCompact(notional * slDist * 2)}</div></div>`;
 }
 
 function startWs(market, sym, cur) {
@@ -702,7 +781,7 @@ async function loadSnapshot() {
     if (state.market === 'CRYPTO_SPOT') data = await fetchCrypto(false, state.symbol, state.interval);
     else if (state.market === 'CRYPTO_FUTURES') data = await fetchCrypto(true, state.symbol, state.interval);
     else if (state.market === 'VN_STOCK') data = await fetchVnStock(state.symbol, state.interval);
-    else data = await fetchUsStock(state.symbol, state.interval);
+    else data = await fetchUsStock(state.symbol);
 
     const intel = await fetchIntel(state.market, state.symbol);
     const bullW = ['surge','rally','inflow','beat','record','tăng mạnh','mua ròng','bứt phá'];
@@ -730,11 +809,12 @@ async function loadSnapshot() {
     $('hdrChange').className = `mono rounded px-2 py-0.5 text-xs font-bold ${up ? 'bg-[#22C55E]/15 text-[#22C55E]' : 'bg-[#EF4444]/15 text-[#EF4444]'}`;
     $('hdrVerify').innerHTML = `<span class="text-[#22C55E]">✔ Xác thực ${data.sources.length} nguồn</span> • ${new Date().toLocaleTimeString('vi-VN')}`;
     $('hdrStats').innerHTML = `
-      <div><div class="text-[11px] text-[#94A3B8]">Cao nhất</div><div class="mono text-xs font-bold">${fmtPrice(data.high, data.cur)}</div></div>
-      <div><div class="text-[11px] text-[#94A3B8]">Thấp nhất</div><div class="mono text-xs font-bold">${fmtPrice(data.low, data.cur)}</div></div>
-      <div><div class="text-[11px] text-[#94A3B8]">Khối lượng</div><div class="mono text-xs font-bold">${fmtCompact(data.vol)}</div></div>
-      <div><div class="text-[11px] text-[#94A3B8]">Đối chiếu</div><div class="mono text-[11px] text-[#CBD5E1]">${data.sources.map((s) => `${s.name}: ${fmtPrice(s.price, data.cur)}`).join(' | ')}</div></div>`;
+      <div><div class="text-[11px] text-[#94A3B8]">Cao nhất phiên</div><div class="mono text-xs font-bold">${fmtPrice(data.high, data.cur)}</div></div>
+      <div><div class="text-[11px] text-[#94A3B8]">Thấp nhất phiên</div><div class="mono text-xs font-bold">${fmtPrice(data.low, data.cur)}</div></div>
+      <div><div class="text-[11px] text-[#94A3B8]">Khối lượng giao dịch</div><div class="mono text-xs font-bold">${fmtCompact(data.vol)}</div></div>
+      <div><div class="text-[11px] text-[#94A3B8]">Đối chiếu chéo</div><div class="mono text-[11px] text-[#CBD5E1]">${data.sources.map((s) => `${s.name}: ${fmtPrice(s.price, data.cur)}`).join(' | ')}</div></div>`;
 
+    renderBeginnerGuide(data, quant);
     renderChart(data.bars, quant);
     startWs(state.market, state.symbol, data.cur);
 
@@ -742,36 +822,36 @@ async function loadSnapshot() {
     const isFut = state.market === 'CRYPTO_FUTURES' || Boolean(meta.fut);
     $('futuresSection').classList.toggle('hidden', !isFut);
     if (isFut) {
-      const bias = quant.score >= 18 ? 'LONG' : quant.score <= -18 ? 'SHORT' : 'CHỜ XÁC NHẬN';
-      $('futBiasBadge').textContent = `Tín hiệu: ${bias} (${quant.score}/100)`;
-      $('futBiasBadge').className = `rounded px-2.5 py-1 text-xs font-bold ${bias === 'LONG' ? 'bg-[#22C55E]/20 text-[#22C55E]' : bias === 'SHORT' ? 'bg-[#EF4444]/20 text-[#EF4444]' : 'bg-[#1A1E2F] text-[#CBD5E1]'}`;
+      const bias = quant.score >= 18 ? 'LONG (ĐÁNH LÊN)' : quant.score <= -18 ? 'SHORT (ĐÁNH XUỐNG)' : 'CHỜ XÁC NHẬN';
+      $('futBiasBadge').textContent = `Gợi ý: ${bias}`;
+      $('futBiasBadge').className = `rounded px-2.5 py-1 text-xs font-bold ${quant.score >= 18 ? 'bg-[#22C55E]/20 text-[#22C55E]' : quant.score <= -18 ? 'bg-[#EF4444]/20 text-[#EF4444]' : 'bg-[#1A1E2F] text-[#CBD5E1]'}`;
       const fm = data.fm;
       $('futMetricsGrid').innerHTML = fm ? `
-        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Mark / Index</div><div class="mono text-xs font-bold">${fmtPrice(fm.mark, data.cur)}</div></div>
-        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Funding 8h</div><div class="mono text-xs font-bold ${(fm.funding||0)>=0?'text-[#22C55E]':'text-[#EF4444]'}">${fm.funding!=null?(fm.funding*100).toFixed(4)+'%':'—'}</div></div>
-        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Open Interest</div><div class="mono text-xs font-bold">$${fmtCompact(fm.oiNotional)}</div></div>
-        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Cá voi L/S</div><div class="mono text-xs font-bold text-[#0EA5E9]">${fm.topLS!=null?fm.topLS.toFixed(2):'—'}</div></div>
-        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Retail L/S</div><div class="mono text-xs font-bold">${fm.retailLS!=null?fm.retailLS.toFixed(2):'—'}</div></div>
-        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Taker Buy/Sell</div><div class="mono text-xs font-bold">${fm.takerRatio!=null?fm.takerRatio.toFixed(2):'—'}</div></div>` : '';
-      const dir = bias === 'SHORT' ? -1 : 1;
+        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Giá chuẩn (Mark)</div><div class="mono text-xs font-bold">${fmtPrice(fm.mark, data.cur)}</div></div>
+        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Phí giữ lệnh (Funding)</div><div class="mono text-xs font-bold ${(fm.funding||0)>=0?'text-[#22C55E]':'text-[#EF4444]'}">${fm.funding!=null?(fm.funding*100).toFixed(4)+'%':'—'}</div></div>
+        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Tổng tiền mở lệnh (OI)</div><div class="mono text-xs font-bold">$${fmtCompact(fm.oiNotional)}</div></div>
+        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Cá voi Mua/Bán</div><div class="mono text-xs font-bold text-[#0EA5E9]">${fm.topLS!=null?fm.topLS.toFixed(2):'—'}</div></div>
+        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Nhỏ lẻ Mua/Bán</div><div class="mono text-xs font-bold">${fm.retailLS!=null?fm.retailLS.toFixed(2):'—'}</div></div>
+        <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Lực mua chủ động</div><div class="mono text-xs font-bold">${fm.takerRatio!=null?fm.takerRatio.toFixed(2):'—'}</div></div>` : '';
+      const dir = quant.score <= -18 ? -1 : 1;
       const sl = data.price - dir * 1.5 * quant.atr;
       const tp1 = data.price + dir * 1.5 * quant.atr, tp2 = data.price + dir * 3 * quant.atr, tp3 = data.price + dir * 4.5 * quant.atr;
       $('futPlanBox').innerHTML = `
-        <div class="text-xs font-semibold uppercase text-[#94A3B8]">Kế hoạch lệnh theo ATR (${fmtPrice(quant.atr, data.cur)})</div>
+        <div class="text-xs font-semibold uppercase text-[#94A3B8]">Mức giá tham khảo đặt lệnh</div>
         <div class="mt-2 grid grid-cols-2 gap-2 mono text-xs">
-          <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Vùng Entry</div><div class="font-bold">${fmtPrice(data.price - 0.3*quant.atr, data.cur)} – ${fmtPrice(data.price + 0.3*quant.atr, data.cur)}</div></div>
-          <div class="rounded border border-[#EF4444]/30 bg-[#EF4444]/10 p-2"><div class="text-[10px] text-[#EF4444]">Stop-Loss</div><div class="font-bold text-[#EF4444]">${fmtPrice(sl, data.cur)}</div></div>
+          <div class="rounded border border-[#1E293B] bg-[#141B2D] p-2"><div class="text-[10px] text-[#94A3B8]">Vùng vào lệnh</div><div class="font-bold">${fmtPrice(data.price - 0.3*quant.atr, data.cur)} – ${fmtPrice(data.price + 0.3*quant.atr, data.cur)}</div></div>
+          <div class="rounded border border-[#EF4444]/30 bg-[#EF4444]/10 p-2"><div class="text-[10px] text-[#EF4444]">Điểm cắt lỗ (An toàn)</div><div class="font-bold text-[#EF4444]">${fmtPrice(sl, data.cur)}</div></div>
         </div>
         <div class="mt-2 grid grid-cols-3 gap-2 mono text-xs">
-          <div class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 p-2"><div class="text-[10px] text-[#22C55E]">TP1</div><div class="font-bold text-[#22C55E]">${fmtPrice(tp1, data.cur)}</div></div>
-          <div class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 p-2"><div class="text-[10px] text-[#22C55E]">TP2</div><div class="font-bold text-[#22C55E]">${fmtPrice(tp2, data.cur)}</div></div>
-          <div class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 p-2"><div class="text-[10px] text-[#22C55E]">TP3</div><div class="font-bold text-[#22C55E]">${fmtPrice(tp3, data.cur)}</div></div>
+          <div class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 p-2"><div class="text-[10px] text-[#22C55E]">Chốt lời 1</div><div class="font-bold text-[#22C55E]">${fmtPrice(tp1, data.cur)}</div></div>
+          <div class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 p-2"><div class="text-[10px] text-[#22C55E]">Chốt lời 2</div><div class="font-bold text-[#22C55E]">${fmtPrice(tp2, data.cur)}</div></div>
+          <div class="rounded border border-[#22C55E]/30 bg-[#22C55E]/10 p-2"><div class="text-[10px] text-[#22C55E]">Chốt lời 3</div><div class="font-bold text-[#22C55E]">${fmtPrice(tp3, data.cur)}</div></div>
         </div>`;
       updateCalculator();
     }
 
     // Quant Forecast
-    $('quantVolNote').textContent = `Biến động thực chứng: ${(quant.sigma * 100).toFixed(2)}%/nến • Không phải lời khuyên đầu tư`;
+    $('quantVolNote').textContent = `Biến động trung bình mỗi nến: ${(quant.sigma * 100).toFixed(2)}% • Thông tin tham khảo, không phải lời khuyên đầu tư`;
     $('quantStanceBadge').textContent = `${quant.score >= 18 ? 'NGHIÊNG TĂNG' : quant.score <= -18 ? 'NGHIÊNG GIẢM' : 'TRUNG TÍNH'} (${quant.score}/100)`;
     $('quantStanceBadge').className = `rounded px-2.5 py-1 text-xs font-bold ${quant.score >= 18 ? 'bg-[#22C55E]/15 text-[#22C55E]' : quant.score <= -18 ? 'bg-[#EF4444]/15 text-[#EF4444]' : 'bg-[#141B2D] text-[#CBD5E1]'}`;
     $('horizonsGrid').innerHTML = quant.horizons.map((h) => `
@@ -779,74 +859,70 @@ async function loadSnapshot() {
         <div class="text-xs font-semibold text-[#CBD5E1]">${h.label}</div>
         <div class="mt-1.5 flex items-baseline justify-between"><span class="mono text-base font-bold">${fmtPrice(h.base, data.cur)}</span><span class="mono text-xs font-bold ${h.basePct>=0?'text-[#22C55E]':'text-[#EF4444]'}">${fmtPct(h.basePct)}</span></div>
         <div class="mt-2 grid grid-cols-2 gap-2 border-t border-[#1E293B] pt-2 mono text-[11px]">
-          <div><span class="text-[#94A3B8]">Bear:</span> <span class="text-[#EF4444] font-bold">${fmtPrice(h.bear, data.cur)}</span></div>
-          <div class="text-right"><span class="text-[#94A3B8]">Bull:</span> <span class="text-[#22C55E] font-bold">${fmtPrice(h.bull, data.cur)}</span></div>
+          <div><span class="text-[#94A3B8]">Xấu nhất:</span> <span class="text-[#EF4444] font-bold">${fmtPrice(h.bear, data.cur)}</span></div>
+          <div class="text-right"><span class="text-[#94A3B8]">Tốt nhất:</span> <span class="text-[#22C55E] font-bold">${fmtPrice(h.bull, data.cur)}</span></div>
         </div>
       </div>`).join('');
 
-    $('factorsBox').innerHTML = `<div class="text-xs font-semibold uppercase text-[#94A3B8]">Trọng số định lượng</div>` + quant.factors.map((f) => `
+    $('factorsBox').innerHTML = `<div class="text-xs font-semibold uppercase text-[#94A3B8]">Vì sao hệ thống đánh giá như vậy?</div>` + quant.factors.map((f) => `
       <div><div class="flex justify-between text-xs"><span>${f.label}</span><span class="mono font-bold ${f.score>=0?'text-[#22C55E]':'text-[#EF4444]'}">${f.score > 0 ? '+' + f.score : f.score}</span></div>
       <div class="mt-1 h-1.5 w-full rounded bg-[#1A1E2F]"><div class="h-full rounded ${f.score>=0?'bg-[#22C55E]':'bg-[#EF4444]'}" style="width:${Math.min(100, Math.abs(f.score))}%"></div></div></div>`).join('');
 
     $('backtestBox').innerHTML = quant.backtest
-      ? `<div class="text-xs font-semibold uppercase text-[#94A3B8]">Kiểm chứng Walk-Forward</div>
+      ? `<div class="text-xs font-semibold uppercase text-[#94A3B8]">Thử nghiệm lại trên quá khứ</div>
          <div class="mono mt-2 text-2xl font-bold text-[#22C55E]">${quant.backtest.acc.toFixed(1)}%</div>
-         <div class="text-[11px] text-[#94A3B8]">Đúng hướng trên ${quant.backtest.samples} nến quá khứ • Sai số MAPE: <strong class="mono text-[#F8FAFC]">${quant.backtest.mape.toFixed(2)}%</strong></div>`
-      : `<div class="text-xs text-[#94A3B8]">Cần tối thiểu 65 nến để chạy Walk-Forward Backtest.</div>`;
+         <div class="text-[11px] leading-relaxed text-[#94A3B8]">Tỷ lệ đoán đúng hướng tăng/giảm trên ${quant.backtest.samples} giai đoạn lịch sử gần nhất • Sai số trung bình: <strong class="mono text-[#F8FAFC]">${quant.backtest.mape.toFixed(2)}%</strong></div>`
+      : `<div class="text-xs text-[#94A3B8]">Cần tối thiểu 65 nến để kiểm tra lại lịch sử.</div>`;
 
-    // Tech indicators
+    // Tech indicators with plain hints
     $('techGrid').innerHTML = [
-      ['RSI (14)', quant.rsi != null ? quant.rsi.toFixed(1) : '—'],
-      ['MACD', quant.macd != null ? quant.macd.toFixed(3) : '—'],
-      ['EMA 20', fmtPrice(quant.e20, data.cur)],
-      ['EMA 50', fmtPrice(quant.e50, data.cur)],
-      ['Bollinger %B', `${(quant.pctB * 100).toFixed(0)}%`],
-      ['ATR (14)', fmtPrice(quant.atr, data.cur)],
-    ].map(([k, v]) => `<div class="rounded border border-[#1E293B] bg-[#141B2D] p-2.5"><div class="text-[11px] text-[#94A3B8]">${k}</div><div class="mono text-xs font-bold">${v}</div></div>`).join('');
-    $('srGrid').innerHTML = `
-      <div class="rounded border border-[#22C55E]/25 bg-[#22C55E]/5 p-2.5 text-xs"><span class="font-bold text-[#22C55E]">Hỗ trợ: </span><span class="mono">${quant.sup.length ? quant.sup.map((x) => fmtPrice(x, data.cur)).join(' • ') : '—'}</span></div>
-      <div class="rounded border border-[#EF4444]/25 bg-[#EF4444]/5 p-2.5 text-xs"><span class="font-bold text-[#EF4444]">Kháng cự: </span><span class="mono">${quant.res.length ? quant.res.map((x) => fmtPrice(x, data.cur)).join(' • ') : '—'}</span></div>`;
+      ['Độ nóng RSI (14)', quant.rsi != null ? quant.rsi.toFixed(1) : '—', 'Trên 70: quá nóng • Dưới 30: quá rẻ'],
+      ['Động lượng MACD', quant.macd != null ? quant.macd.toFixed(3) : '—', quant.macd > quant.macdSig ? 'Đang có lực đẩy lên' : 'Đang có lực đẩy xuống'],
+      ['Giá TB 20 phiên', fmtPrice(quant.e20, data.cur), 'Giá trên đường này là ngắn hạn khỏe'],
+      ['Giá TB 50 phiên', fmtPrice(quant.e50, data.cur), 'Giá trên đường này là trung hạn khỏe'],
+      ['Vị trí trong biên', `${(quant.pctB * 100).toFixed(0)}%`, 'Gần 100%: sát đỉnh • Gần 0%: sát đáy'],
+      ['Biên độ dao động', fmtPrice(quant.atr, data.cur), 'Mức lên xuống trung bình 1 phiên'],
+    ].map(([k, v, hint]) => `<div class="rounded border border-[#1E293B] bg-[#141B2D] p-2.5"><div class="text-[11px] text-[#94A3B8]">${k}</div><div class="mono text-xs font-bold">${v}</div><div class="mt-0.5 text-[10px] text-[#64748B]">${hint}</div></div>`).join('');
 
-    // Fear & Greed + RSS News
-    $('fgBar').innerHTML = intel.fg ? `<div class="rounded-lg border border-[#1E293B] bg-[#141B2D] px-3 py-2 text-xs">Tâm lý Tham lam &amp; Sợ hãi: <strong class="mono text-[#F59E0B]">${intel.fg.value}/100</strong> (${intel.fg.value_classification})</div>` : '';
+    $('srGrid').innerHTML = `
+      <div class="rounded border border-[#22C55E]/25 bg-[#22C55E]/5 p-2.5 text-xs"><span class="font-bold text-[#22C55E]">Vùng giá đỡ (Hỗ trợ): </span><span class="mono">${quant.sup.length ? quant.sup.map((x) => fmtPrice(x, data.cur)).join(' • ') : '—'}</span></div>
+      <div class="rounded border border-[#EF4444]/25 bg-[#EF4444]/5 p-2.5 text-xs"><span class="font-bold text-[#EF4444]">Vùng cản trên (Kháng cự): </span><span class="mono">${quant.res.length ? quant.res.map((x) => fmtPrice(x, data.cur)).join(' • ') : '—'}</span></div>`;
+
+    // Fear & Greed + SEC 13F + RSS News
+    $('fgBar').innerHTML = intel.fg ? `<div class="rounded-lg border border-[#1E293B] bg-[#141B2D] px-3 py-2 text-xs">Tâm lý thị trường chung (Fear &amp; Greed): <strong class="mono text-[#F59E0B]">${intel.fg.value}/100</strong> (${intel.fg.value_classification} — dưới 25 là sợ hãi tột độ, trên 75 là hưng phấn)</div>` : '';
+
+    $('secFundsBox').innerHTML = intel.sec13f?.length ? `
+      <div class="rounded-lg border border-[#1E293B] bg-[#020617]/60 p-3">
+        <div class="text-xs font-bold text-[#CBD5E1]">Hồ sơ báo cáo chính thức của các Quỹ lớn (SEC EDGAR 13F)</div>
+        <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          ${intel.sec13f.map((f) => `<a href="${f.url}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded border border-[#1E293B] bg-[#141B2D] px-2.5 py-2 text-xs hover:border-[#0EA5E9]">
+            <span class="truncate font-medium">${f.fund}</span>
+            <span class="mono ml-2 shrink-0 text-[10px] text-[#0EA5E9]">${f.form} (${f.date}) ↗</span>
+          </a>`).join('')}
+        </div>
+      </div>` : '';
+
     $('newsList').innerHTML = taggedNews.length ? taggedNews.map((n) => `
       <a href="${n.link}" target="_blank" rel="noopener noreferrer" class="flex items-start justify-between gap-2 py-2.5 text-xs hover:text-[#0EA5E9]">
         <div><div class="font-medium">${n.title}</div><div class="mono mt-0.5 text-[10px] text-[#94A3B8]">${n.pubDate || ''}</div></div>
-        <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${n.s > 0 ? 'bg-[#22C55E]/15 text-[#22C55E]' : n.s < 0 ? 'bg-[#EF4444]/15 text-[#EF4444]' : 'bg-[#1A1E2F] text-[#94A3B8]'}">${n.s > 0 ? 'Tích cực' : n.s < 0 ? 'Tiêu cực' : 'Trung tính'}</span>
+        <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${n.s > 0 ? 'bg-[#22C55E]/15 text-[#22C55E]' : n.s < 0 ? 'bg-[#EF4444]/15 text-[#EF4444]' : 'bg-[#1A1E2F] text-[#94A3B8]'}">${n.s > 0 ? 'Tin tốt' : n.s < 0 ? 'Tin xấu' : 'Trung tính'}</span>
       </a>`).join('') : '<div class="py-4 text-xs text-[#94A3B8]">Không có tin tức RSS mới.</div>';
   } catch (err) {
-    $('errorBanner').textContent = `Lỗi dữ liệu thực: ${err.message}`;
+    $('errorBanner').textContent = `Không tải được dữ liệu: ${err.message}`;
     $('errorBanner').classList.remove('hidden');
   }
 }
 
-async function runGeminiWeb() {
-  const key = localStorage.getItem('mp_gemini_key') || '';
-  const box = $('geminiBox');
-  box.classList.remove('hidden');
-  if (!key) {
-    box.innerHTML = `<span class="text-[#F59E0B]">Bạn chưa nhập Gemini API Key. Bấm nút <strong>API Key</strong> ở góc trên để dán key vào (lưu ngay trên iPhone/PC của bạn).</span>`;
-    return;
-  }
-  if (!state.snapshot) return;
-  box.innerHTML = 'Đang tìm kiếm Google Search nhận định từ các quỹ lớn...';
-  try {
-    const prompt = `Dựa trên giá thực tế hiện tại của ${state.symbol} (${state.market}) là ${fmtPrice(state.snapshot.price, state.snapshot.cur)}, hãy dùng Google Search tìm nhận định mới nhất từ các quỹ lớn (BlackRock, CoinShares, Goldman Sachs, Dragon Capital, VinaCapital, SSI...) về ${state.symbol}. Trả lời ngắn gọn bằng tiếng Việt, tuyệt đối không bịa giá hay link.`;
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/interactions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ model: 'gemini-4-hydrogen', input: prompt, tools: [{ type: 'google_search' }] }),
-    });
-    const j = await res.json();
-    if (!res.ok) throw new Error(j?.error?.message || `HTTP ${res.status}`);
-    const txt = j.output_text || j.outputs?.map((o) => o.text || o.content?.map((c) => c.text).join('')).join('\n') || 'Không có nội dung.';
-    box.innerHTML = `<div class="whitespace-pre-wrap leading-relaxed text-[#F8FAFC]">${txt.replace(/</g, '&lt;')}</div>`;
-  } catch (err) {
-    box.innerHTML = `<span class="text-[#EF4444]">Lỗi Gemini API: ${err.message}</span>`;
-  }
-}
-
 function loadAll() { renderWatchlist(); loadSnapshot(); }
+
+let searchTimer;
+$('searchInput').oninput = (e) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => handleSearch(e.target.value), 180);
+};
+document.addEventListener('click', (e) => {
+  if (!$('searchWrap').contains(e.target)) $('searchDropdown').classList.add('hidden');
+});
 
 $('mobileWatchToggle').onclick = () => $('watchlistWrap').classList.toggle('hidden');
 $('btnRefresh').onclick = loadAll;
@@ -857,19 +933,6 @@ $('calcLong').onclick = () => { state.calcSide = 'LONG'; $('calcLong').className
 $('calcShort').onclick = () => { state.calcSide = 'SHORT'; $('calcShort').className = 'rounded bg-[#EF4444] px-2 py-0.5 text-[#F8FAFC]'; $('calcLong').className = 'rounded px-2 py-0.5 text-[#94A3B8]'; updateCalculator(); };
 $('calcMargin').oninput = updateCalculator;
 $('calcLev').oninput = updateCalculator;
-$('btnGeminiScan').onclick = runGeminiWeb;
-$('btnSettings').onclick = () => {
-  $('inpGeminiKey').value = localStorage.getItem('mp_gemini_key') || '';
-  $('inpTdKey').value = localStorage.getItem('mp_td_key') || '';
-  $('settingsModal').classList.remove('hidden'); $('settingsModal').classList.add('flex');
-};
-$('btnCloseSettings').onclick = () => { $('settingsModal').classList.add('hidden'); $('settingsModal').classList.remove('flex'); };
-$('btnSaveSettings').onclick = () => {
-  localStorage.setItem('mp_gemini_key', $('inpGeminiKey').value.trim());
-  localStorage.setItem('mp_td_key', $('inpTdKey').value.trim());
-  $('btnCloseSettings').click();
-  if (state.market === 'US_STOCK') loadSnapshot();
-};
 
 loadAll();
 </script>
