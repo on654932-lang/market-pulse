@@ -1,0 +1,91 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ios/**'
+      - 'index.html'
+      - '.github/workflows/build-ipa.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Bundle web assets into iOS WebBundle
+        run: |
+          rm -rf ios/WebBundle
+          mkdir -p ios/WebBundle/data
+          cp index.html apple-touch-icon.png icon-192.png icon-512.png manifest.webmanifest ios/WebBundle/
+          if [ -f data/us-stocks.json ]; then
+            cp data/us-stocks.json ios/WebBundle/data/us-stocks.json
+          fi
+
+      - name: Generate Xcode project with XcodeGen
+        run: |
+          if command -v xcodegen >/dev/null 2>&1; then
+            XG_BIN="$(command -v xcodegen)"
+          else
+            curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.42.0/xcodegen.zip -o /tmp/xcodegen.zip
+            unzip -q /tmp/xcodegen.zip -d /tmp/xg
+            chmod +x /tmp/xg/xcodegen/bin/xcodegen
+            XG_BIN="/tmp/xg/xcodegen/bin/xcodegen"
+          fi
+          cd ios
+          "$XG_BIN" generate
+
+      - name: Build unsigned Release iOS app with Xcode
+        run: |
+          cd ios
+          xcodebuild \
+            -project MarketPulse.xcodeproj \
+            -scheme MarketPulse \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            ARCHS="arm64" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Ad-hoc sign and package MarketPulse.ipa
+        run: |
+          cd ios
+          APP_PATH="build/Build/Products/Release-iphoneos/MarketPulse.app"
+          test -d "$APP_PATH"
+          rm -rf Payload MarketPulse.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/MarketPulse.app
+          /usr/bin/codesign --force --deep --sign - Payload/MarketPulse.app
+          ditto -c -k --sequesterRsrc --keepParent Payload MarketPulse.ipa
+          unzip -l MarketPulse.ipa | head -n 25
+          ls -lh MarketPulse.ipa
+
+      - name: Upload IPA workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MarketPulse-IPA
+          path: ios/MarketPulse.ipa
+
+      - name: Publish MarketPulse.ipa to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release upload v1.0.0 ios/MarketPulse.ipa --clobber
+          else
+            gh release create v1.0.0 ios/MarketPulse.ipa \
+              --title "MarketPulse iOS v1.0.0 (.IPA)" \
+              --notes "File cài đặt MarketPulse.ipa dành cho iPhone/iPad (hỗ trợ Sideloadly, AltStore, SideStore, TrollStore, ESign)."
+          fi
